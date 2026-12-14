@@ -267,12 +267,46 @@
     const getPortfolioLines = () => {
       const projects = select('#portfolio .portfolio-item', true).map((item) => {
         const title = getTerminalText('h4', '', item);
-        const category = getTerminalText('.portfolio-info p', '', item);
+        const category = getTerminalText('.portfolio-category', '', item);
+        const year = getTerminalText('.portfolio-year', '', item);
+        const stack = getTerminalTexts('.portfolio-stack li', item).join(', ');
+        const meta = [year, stack].filter(Boolean).join(' · ');
         const summary = getTerminalText('.portfolio-summary', '', item);
-        return [title, category ? `(${category})` : '', summary ? `- ${summary}` : ''].filter(Boolean).join(' ');
+        return [title, category ? `(${category})` : '', meta ? `[${meta}]` : '', summary ? `- ${summary}` : ''].filter(Boolean).join(' ');
       }).filter(Boolean);
 
-      return projects.length ? [...projects, 'Use cd portfolio to jump to the project section.'] : ['No portfolio items found.'];
+      return projects.length ? [...projects, 'Use open <project> to view one, or cd projects to see them all.'] : ['No portfolio items found.'];
+    }
+
+    const getPortfolioProjects = () => select('#portfolio .portfolio-item[data-project]', true).reduce((projects, item) => {
+      projects[item.dataset.project] = item;
+      return projects;
+    }, {});
+
+    const openPortfolioProject = (item) => {
+      const externalLink = item.querySelector('.portfolio-links a[target="_blank"]');
+      if (externalLink) {
+        window.open(externalLink.href, '_blank', 'noopener,noreferrer');
+        return externalLink.href.includes('github.com') ? 'source on GitHub' : 'paper';
+      }
+
+      const lightboxLink = item.querySelector('.portfolio-details-lightbox') || item.querySelector('.portfolio-lightbox');
+      if (lightboxLink) {
+        lightboxLink.click();
+        return lightboxLink.classList.contains('portfolio-details-lightbox') ? 'project details' : 'preview';
+      }
+
+      return null;
+    }
+
+    const showAllPortfolioItems = () => {
+      const allFilter = select('#portfolio-flters li[data-filter="*"]');
+      if (allFilter && !allFilter.classList.contains('filter-active')) allFilter.click();
+
+      const moreButton = select('#portfolio-more');
+      if (moreButton && moreButton.getAttribute('aria-expanded') !== 'true' && !moreButton.classList.contains('d-none')) {
+        moreButton.click();
+      }
     }
 
     const getTestimonialsLines = () => {
@@ -435,7 +469,8 @@
       'cat <file>, grep <term> <file>, echo <text>',
       'Navigation:',
       `cd ${getTerminalFileNames().join(' | ')} | ..`,
-      `open ${Object.keys(getTerminalExternalLinks()).join(' | ')} | <file>`,
+      `open ${Object.keys(getTerminalExternalLinks()).join(' | ')} | <file> | <project>`,
+      `Projects: ${Object.keys(getPortfolioProjects()).join(', ')}`,
       `Files: ${getTerminalFileNames().join(', ')}`
     ];
 
@@ -464,7 +499,7 @@
           }
 
           if (currentTerminalPath === '~/projects' || currentTerminalPath === '~/portfolio') {
-            return select('#portfolio .portfolio-info h4', true).map((item) => cleanTerminalText(item.textContent));
+            return Object.entries(getPortfolioProjects()).map(([name, item]) => `${name.padEnd(20)} ${getTerminalText('h4', '', item)}`);
           }
 
           if (currentTerminalPath === '~/contact') {
@@ -533,6 +568,7 @@
 
           currentTerminalPath = target === '~' || target === 'home' || target === '..' ? '~' : `~/${target}`;
           syncTerminalPrompt();
+          if (target === 'projects' || target === 'portfolio') showAllPortfolioItems();
           scrollTerminalTo(routes[target]);
           return [`navigating to ${target === '~' || target === '..' ? 'home' : target}`];
         }
@@ -547,12 +583,19 @@
             return [`opening ${target}`];
           }
 
+          const project = getPortfolioProjects()[target];
+          if (project) {
+            const opened = openPortfolioProject(project);
+            return opened ? [`opening ${target} (${opened})`] : [`open: ${target}: nothing to open`];
+          }
+
           if (routes[target]) {
+            if (target === 'projects' || target === 'portfolio') showAllPortfolioItems();
             scrollTerminalTo(routes[target]);
             return [`opening ${target}`];
           }
 
-          return [`usage: open ${Object.keys(links).join(' | ')} | ${getTerminalFileNames().slice(0, 6).join(' | ')}`];
+          return [`usage: open ${Object.keys(links).join(' | ')} | ${getTerminalFileNames().slice(0, 6).join(' | ')} | <project>`, `projects: ${Object.keys(getPortfolioProjects()).join(', ')}`];
         }
 
         case 'sudo':
@@ -572,7 +615,7 @@
       const value = heroTerminalInput.value;
       const parts = tokenizeTerminalCommand(value);
       const activeToken = parts[parts.length - 1] || '';
-      const candidates = [...terminalCommands, ...getTerminalFileNames(true), ...Object.keys(getTerminalExternalLinks())];
+      const candidates = [...terminalCommands, ...getTerminalFileNames(true), ...Object.keys(getTerminalExternalLinks()), ...Object.keys(getPortfolioProjects())];
       const matches = candidates.filter((candidate) => candidate.startsWith(activeToken.toLowerCase()));
 
       if (matches.length === 1) {
@@ -1064,7 +1107,8 @@
     let portfolioContainer = select('.portfolio-container');
     if (portfolioContainer) {
       let portfolioIsotope = new Isotope(portfolioContainer, {
-        itemSelector: '.portfolio-item'
+        itemSelector: '.portfolio-item',
+        layoutMode: 'fitRows'
       });
 
       let portfolioFilters = select('#portfolio-flters li', true);
@@ -1162,19 +1206,26 @@
   /**
    * Portfolio details slider
    */
-  new Swiper('.portfolio-details-slider', {
-    speed: 400,
-    loop: true,
-    autoplay: {
-      delay: 5000,
-      disableOnInteraction: false
-    },
-    pagination: {
-      el: '.swiper-pagination',
-      type: 'bullets',
-      clickable: true
-    }
-  });
+  const portfolioDetailsSlider = select('.portfolio-details-slider');
+  if (portfolioDetailsSlider) {
+    const hasMultipleSlides = portfolioDetailsSlider.querySelectorAll('.swiper-slide').length > 1;
+    portfolioDetailsSlider.classList.toggle('is-single-slide', !hasMultipleSlides);
+
+    new Swiper(portfolioDetailsSlider, {
+      speed: 400,
+      loop: hasMultipleSlides,
+      allowTouchMove: hasMultipleSlides,
+      autoplay: hasMultipleSlides ? {
+        delay: 5000,
+        disableOnInteraction: false
+      } : false,
+      pagination: hasMultipleSlides ? {
+        el: '.swiper-pagination',
+        type: 'bullets',
+        clickable: true
+      } : false
+    });
+  }
 
   /**
    * Testimonials slider

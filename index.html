@@ -460,106 +460,392 @@
 
         <div class="section-title">
           <h2>Portfolio</h2>
-          <p>Selected work across product interfaces, web experiences, and application development.</p>
+          <p>Selected work across LLM-for-code research, software engineering tooling, apps, and product design.</p>
         </div>
 
         <div class="row">
           <div class="col-lg-12 d-flex justify-content-center" data-aos="fade-up" data-aos-delay="100">
             <ul id="portfolio-flters">
               <li data-filter="*" class="filter-active">All</li>
-              <li data-filter=".filter-uiux">UI/UX</li>
+              <li data-filter=".filter-engineering" title="Software Engineering">SWE</li>
               <li data-filter=".filter-app">App</li>
+              <li data-filter=".filter-uiux">UI/UX</li>
               <li data-filter=".filter-web">Web</li>
+              <li data-filter=".filter-research">Research</li>
             </ul>
           </div>
         </div>
 
         <div class="row portfolio-container" data-aos="fade-up" data-aos-delay="200">
 
-          <div class="col-lg-4 col-md-6 portfolio-item filter-web">
-            <div class="portfolio-wrap">
-              <img src="assets/image/portfolio/webdev-1.png" class="img-fluid" alt="">
+          <div class="col-lg-4 col-md-6 portfolio-item filter-engineering" data-project="fmarts">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>pipeline:</span>
+                <span>  - build   # AI-powered app</span>
+                <span>  - test    # evaluate outputs</span>
+                <span>  - deploy  # ship to users</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category" title="SWE: Software Engineering">SWE <span class="portfolio-category-full">(Software Engineering)</span></span>
+                <span class="portfolio-year">Huawei · 2024</span>
+              </div>
               <div class="portfolio-info">
-                <h4>ProsperBe Registration Form</h4>
-                <p>Web</p>
-                <span class="portfolio-summary">Responsive registration flow with polished form interactions.</span>
+                <h4>FMArts: End-to-End Platform for AI Apps</h4>
                 <div class="portfolio-links">
-                  <a href="assets/image/portfolio/webdev-1.png" data-gallery="portfolioGallery"
-                    class="portfolio-lightbox" title="Portfolio Preview" aria-label="Portfolio Preview"><i class="bx bx-plus"></i></a>
-                  <a href="portfolio-details/portfolio-details-1.html" class="portfolio-details-lightbox" data-glightbox="type: external"
-                    title="Portfolio Details"><i class="bx bx-link"></i></a>
+                  <a href="https://arxiv.org/pdf/2402.15943" target="_blank" rel="noopener noreferrer"
+                    title="Read the paper (my contribution is acknowledged on page 15)" aria-label="Read the FMArts paper; my contribution is acknowledged on page 15"><i class="bi bi-journal-text"></i></a>
+                  <a href="https://youtu.be/pbINvBSW2b8" target="_blank" rel="noopener noreferrer"
+                    title="Watch the platform demo (presented by the team lead)" aria-label="Watch the FMArts platform demo on YouTube, presented by the team lead"><i class="bi bi-play-circle"></i></a>
                 </div>
+                <span class="portfolio-summary">Full-stack work at Huawei on an AI app platform, featured at FSE 2024. Acknowledged in the paper (p. 15); demo by the team lead.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>React + TS</li><li>Python + Flask</li><li>PostgreSQL</li><li>Playwright</li></ul>
               </div>
             </div>
           </div>
 
-          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux">
+          <div class="col-lg-4 col-md-6 portfolio-item filter-engineering" data-project="code-metrics">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>size        ~ revisions</span>
+                <span>mcCabe      ~ revisions</span>
+                <span>readability ~ revisions</span>
+                <span># pearson | spearman | kendall</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category" title="SWE: Software Engineering">SWE <span class="portfolio-category-full">(Software Engineering)</span></span>
+                <span class="portfolio-year">2024</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>Code Metric Analysis Tool</h4>
+                <div class="portfolio-links">
+                  <a href="https://github.com/azmainkabir/CodeMetricAnalysis" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Code Metric Analysis Tool source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Correlates size, McCabe complexity and readability with change-proneness across 77K methods in Hadoop and Checkstyle.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Java</li><li>Maven</li><li>Python</li><li>CodeShovel</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-engineering" data-project="tdd-ci">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>@Test</span>
+                <span>void replace_handlesEmptyInput() {</span>
+                <span>    assertEquals(&quot;&quot;, s.replace(&quot;&quot;, &quot;a&quot;, &quot;b&quot;));</span>
+                <span>}</span>
+                <span>✓ coverage  ✓ mutation  ✓ CI</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category" title="SWE: Software Engineering">SWE <span class="portfolio-category-full">(Software Engineering)</span></span>
+                <span class="portfolio-year">2024</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>TDD &amp; Continuous Integration</h4>
+                <div class="portfolio-links">
+                  <a href="https://github.com/azmainkabir/TDD_and_CI" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="TDD &amp; Continuous Integration source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Test-driven string utilities with JUnit, mocking, coverage and mutation testing, wired into GitHub Actions CI.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Java</li><li>JUnit</li><li>Mockito</li><li>GitHub Actions</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-engineering" data-project="api-hallucinations">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>api = llm.recommend(lib, version)</span>
+                <span>if api not in docs[lib]:</span>
+                <span>    hallucinated += 1</span>
+                <span>ctx = retrieve(lib, version)  # RAG</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category" title="SWE: Software Engineering">SWE <span class="portfolio-category-full">(Software Engineering)</span></span>
+                <span class="portfolio-year">2024</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>Hallucinations in LLM API Recommendations</h4>
+                <div class="portfolio-links">
+                  <a href="https://github.com/azmainkabir/Hallucinations-in-API-Recommendations" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Hallucinations in LLM API Recommendations source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Benchmarks hallucinated API suggestions from code LLMs across versioned Java libraries and mitigates them with RAG.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Magicoder</li><li>RAG</li><li>Python</li><li>Java APIs</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-engineering" data-project="voting">
             <div class="portfolio-wrap">
-              <img src="assets/image/portfolio/uiux-app-1.png" class="img-fluid" alt="">
+              <img src="assets/image/portfolio/blockchain-voting-1.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category" title="SWE: Software Engineering">SWE <span class="portfolio-category-full">(Software Engineering)</span></span>
+                <span class="portfolio-year">2022</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>Blockchain Online Voting System</h4>
+                <div class="portfolio-links">
+                  <a href="assets/image/portfolio/blockchain-voting-1.png" data-gallery="portfolio-preview-3" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View Blockchain Online Voting System full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="assets/image/portfolio/blockchain-voting-2.png" data-gallery="portfolio-preview-3" data-glightbox="type: image"
+                    class="portfolio-lightbox d-none" aria-hidden="true" tabindex="-1"></a>
+                  <a href="https://github.com/azmainkabir/online-voting-system" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Blockchain Online Voting System source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Ethereum smart contract for tamper-resistant elections, written in Solidity and verified with functional test cases.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Solidity</li><li>Ethereum</li><li>Remix IDE</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-web" data-project="prosperbe">
+            <div class="portfolio-wrap">
+              <img src="assets/image/portfolio/webdev-1.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">Web</span>
+                <span class="portfolio-year">2021</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>ProsperBe</h4>
+                <div class="portfolio-links">
+                  <a href="assets/image/portfolio/webdev-1.png" data-gallery="portfolio-preview-4" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View ProsperBe full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="portfolio-details/portfolio-details-1.html" class="portfolio-details-lightbox" data-gallery="portfolio-details-4" data-glightbox="type: external"
+                    title="Project details" aria-label="Details for ProsperBe"><i class="bi bi-card-text"></i></a>
+                </div>
+                <span class="portfolio-summary">Responsive registration flow with polished form interactions.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>HTML</li><li>CSS</li><li>Bootstrap</li><li>JavaScript</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux" data-project="prosperbe-app">
+            <div class="portfolio-wrap">
+              <img src="assets/image/portfolio/uiux-app-1.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">UI/UX</span>
+                <span class="portfolio-year">2021</span>
+              </div>
               <div class="portfolio-info">
                 <h4>ProsperBe App UI/UX</h4>
-                <p>UI/UX</p>
-                <span class="portfolio-summary">Mobile app experience designed around clarity and onboarding.</span>
                 <div class="portfolio-links">
-                  <a href="assets/image/portfolio/uiux-app-1.png" data-gallery="portfolioGallery"
-                    class="portfolio-lightbox" title="Portfolio Preview" aria-label="Portfolio Preview"><i class="bx bx-plus"></i></a>
-                  <a href="portfolio-details/portfolio-details-2.html" class="portfolio-details-lightbox" data-glightbox="type: external"
-                    title="Portfolio Details"><i class="bx bx-link"></i></a>
+                  <a href="assets/image/portfolio/uiux-app-1.png" data-gallery="portfolio-preview-5" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View ProsperBe App UI/UX full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="portfolio-details/portfolio-details-2.html" class="portfolio-details-lightbox" data-gallery="portfolio-details-5" data-glightbox="type: external"
+                    title="Project details" aria-label="Details for ProsperBe App UI/UX"><i class="bi bi-card-text"></i></a>
                 </div>
+                <span class="portfolio-summary">Mobile app experience designed around clarity and onboarding.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Figma</li><li>Mobile UI</li></ul>
               </div>
             </div>
           </div>
 
-          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux">
+          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux" data-project="prosperbe-uiux">
             <div class="portfolio-wrap">
-              <img src="assets/image/portfolio/uiux-web-1.png" class="img-fluid" alt="">
+              <img src="assets/image/portfolio/uiux-web-1.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">UI/UX</span>
+                <span class="portfolio-year">2021</span>
+              </div>
               <div class="portfolio-info">
                 <h4>ProsperBe Registration UI/UX</h4>
-                <p>UI/UX</p>
-                <span class="portfolio-summary">Interface concept for a cleaner registration journey.</span>
                 <div class="portfolio-links">
-                  <a href="assets/image/portfolio/uiux-web-1.png" data-gallery="portfolioGallery"
-                    class="portfolio-lightbox" title="Portfolio Preview" aria-label="Portfolio Preview"><i class="bx bx-plus"></i></a>
-                  <a href="portfolio-details/portfolio-details-3.html" class="portfolio-details-lightbox" data-glightbox="type: external"
-                    title="Portfolio Details"><i class="bx bx-link"></i></a>
+                  <a href="assets/image/portfolio/uiux-web-1.png" data-gallery="portfolio-preview-6" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View ProsperBe Registration UI/UX full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="portfolio-details/portfolio-details-3.html" class="portfolio-details-lightbox" data-gallery="portfolio-details-6" data-glightbox="type: external"
+                    title="Project details" aria-label="Details for ProsperBe Registration UI/UX"><i class="bi bi-card-text"></i></a>
                 </div>
+                <span class="portfolio-summary">Interface concept for a cleaner registration journey.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Adobe XD</li><li>Web UI</li></ul>
               </div>
             </div>
           </div>
 
-          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux">
+          <div class="col-lg-4 col-md-6 portfolio-item filter-uiux" data-project="medical-report">
             <div class="portfolio-wrap">
-              <img src="assets/image/portfolio/uiux-app-2.png" class="img-fluid" alt="">
+              <img src="assets/image/portfolio/uiux-app-2.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">UI/UX</span>
+                <span class="portfolio-year">2021</span>
+              </div>
               <div class="portfolio-info">
                 <h4>Medical Report Storing App UI/UX</h4>
-                <p>UI/UX</p>
-                <span class="portfolio-summary">Healthcare record management concept for mobile users.</span>
                 <div class="portfolio-links">
-                  <a href="assets/image/portfolio/uiux-app-2.png" data-gallery="portfolioGallery"
-                    class="portfolio-lightbox" title="Portfolio Preview" aria-label="Portfolio Preview"><i class="bx bx-plus"></i></a>
-                  <a href="portfolio-details/portfolio-details-4.html" class="portfolio-details-lightbox" data-glightbox="type: external"
-                    title="Portfolio Details"><i class="bx bx-link"></i></a>
+                  <a href="assets/image/portfolio/uiux-app-2.png" data-gallery="portfolio-preview-7" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View Medical Report Storing App UI/UX full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="portfolio-details/portfolio-details-4.html" class="portfolio-details-lightbox" data-gallery="portfolio-details-7" data-glightbox="type: external"
+                    title="Project details" aria-label="Details for Medical Report Storing App UI/UX"><i class="bi bi-card-text"></i></a>
                 </div>
+                <span class="portfolio-summary">Healthcare record management concept for mobile users.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Figma</li><li>Mobile UI</li></ul>
               </div>
             </div>
           </div>
 
-          <div class="col-lg-4 col-md-6 portfolio-item filter-app">
-            <div class="portfolio-wrap">
-              <img src="assets/image/portfolio/appdev-1.png" class="img-fluid" alt="">
+          <div class="col-lg-4 col-md-6 portfolio-item filter-app" data-project="medical-docs">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>BottomNavigationBar(</span>
+                <span>  items: [home, add,</span>
+                <span>          history, status],</span>
+                <span>  onTap: _switchScreen,</span>
+                <span>)</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">App</span>
+                <span class="portfolio-year">2021</span>
+              </div>
               <div class="portfolio-info">
-                <h4>BMI Calculator using Flutter</h4>
-                <p>App</p>
-                <span class="portfolio-summary">Flutter utility app with simple health metric calculation.</span>
+                <h4>Medical Document Collector App</h4>
                 <div class="portfolio-links">
-                  <a href="assets/image/portfolio/appdev-1.png" data-gallery="portfolioGallery"
-                    class="portfolio-lightbox" title="Portfolio Preview" aria-label="Portfolio Preview"><i class="bx bx-plus"></i></a>
-                  <a href="portfolio-details/portfolio-details-5.html" class="portfolio-details-lightbox" data-glightbox="type: external"
-                    title="Portfolio Details"><i class="bx bx-link"></i></a>
+                  <a href="https://github.com/azmainkabir/Medical_Document_Collector_Flutter_App" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Medical Document Collector App source on GitHub"><i class="bi bi-github"></i></a>
                 </div>
+                <span class="portfolio-summary">Flutter app for collecting and tracking medical documents, with add, history and status screens.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Flutter</li><li>Dart</li><li>Android</li><li>iOS</li></ul>
               </div>
             </div>
           </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-app" data-project="medicine-shop">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>FirebaseDatabase.getInstance().getReference()</span>
+                <span>        .child(&quot;Waiting Orders&quot;)</span>
+                <span>        .child(Prevalent.currentOnlineUser.getPhone())</span>
+                <span>        .updateChildren(hashMap);</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">App</span>
+                <span class="portfolio-year">2021</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>Online Medicine Buying App</h4>
+                <div class="portfolio-links">
+                  <a href="https://github.com/azmainkabir/Online_Medicine_Buying_App" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Online Medicine Buying App source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Android e-commerce app with search, cart, orders and an admin panel for managing products, backed by Firebase.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Java</li><li>Android</li><li>Firebase</li><li>JUnit</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-app" data-project="bmi">
+            <div class="portfolio-wrap">
+              <img src="assets/image/portfolio/appdev-1.png" class="img-fluid" alt="" loading="lazy">
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">App</span>
+                <span class="portfolio-year">2021</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>BMI Calculator using Flutter</h4>
+                <div class="portfolio-links">
+                  <a href="assets/image/portfolio/appdev-1.png" data-gallery="portfolio-preview-10" data-glightbox="type: image"
+                    class="portfolio-lightbox" title="View full screen" aria-label="View BMI Calculator using Flutter full screen"><i class="bi bi-arrows-angle-expand"></i></a>
+                  <a href="portfolio-details/portfolio-details-5.html" class="portfolio-details-lightbox" data-gallery="portfolio-details-10" data-glightbox="type: external"
+                    title="Project details" aria-label="Details for BMI Calculator using Flutter"><i class="bi bi-card-text"></i></a>
+                  <a href="https://github.com/azmainkabir/BMI_Calculator" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="BMI Calculator using Flutter source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Flutter utility app with simple health metric calculation.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Flutter</li><li>Dart</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-app" data-project="real-estate">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>recyclerView.setAdapter(</span>
+                <span>        new ProjectAdapter(projects));</span>
+                <span>prefs.edit()</span>
+                <span>        .putString(&quot;user&quot;, name).apply();</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">App</span>
+                <span class="portfolio-year">2020</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>Real Estate Projects Showcase App</h4>
+                <div class="portfolio-links">
+                  <a href="https://github.com/azmainkabir/Sanmar_App" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="Real Estate Projects Showcase App source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Android app listing property projects from an API, with detail pages, video playback and tabbed navigation.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>Java</li><li>Android</li><li>REST API</li><li>RecyclerView</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-research" data-project="p4omp">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>#pragma omp parallel for \</span>
+                <span>        reduction(+:sum)</span>
+                <span>for (int i = 0; i &lt; n; i++)</span>
+                <span>    sum += a[i] * b[i];</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">Research</span>
+                <span class="portfolio-year">HPEC 2025</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>P4OMP: RAG Prompting for OpenMP</h4>
+                <div class="portfolio-links">
+                  <a href="https://ieeexplore.ieee.org/document/11196284" target="_blank" rel="noopener noreferrer"
+                    title="Read the paper" aria-label="Read the P4OMP: RAG Prompting for OpenMP paper"><i class="bi bi-journal-text"></i></a>
+                </div>
+                <span class="portfolio-summary">Retrieval-augmented prompting that helps LLMs add correct OpenMP parallelism to serial C/C++ code.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>LLMs</li><li>RAG</li><li>OpenMP</li><li>Python</li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6 portfolio-item filter-research" data-project="zs4c">
+            <div class="portfolio-wrap portfolio-wrap-code">
+              <div class="portfolio-code-bg" aria-hidden="true">
+                <span>$ javac Snippet.java</span>
+                <span>  error: cannot find symbol</span>
+                <span>+ import java.util.List;</span>
+                <span>$ javac Snippet.java</span>
+                <span>  ✓ compiled</span>
+              </div>
+              <div class="portfolio-code-bar">
+                <span class="portfolio-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="portfolio-category">Research</span>
+                <span class="portfolio-year">TOSEM 2024</span>
+              </div>
+              <div class="portfolio-info">
+                <h4>ZS4C: Compilable Code from Incomplete Snippets</h4>
+                <div class="portfolio-links">
+                  <a href="https://doi.org/10.1145/3702979" target="_blank" rel="noopener noreferrer"
+                    title="Read the paper" aria-label="Read the ZS4C: Compilable Code from Incomplete Snippets paper"><i class="bi bi-journal-text"></i></a>
+                  <a href="https://github.com/azmainkabir/ZS4C" target="_blank" rel="noopener noreferrer"
+                    title="View source on GitHub" aria-label="ZS4C: Compilable Code from Incomplete Snippets source on GitHub"><i class="bi bi-github"></i></a>
+                </div>
+                <span class="portfolio-summary">Zero-shot LLM pipeline that infers missing imports and fixes Stack Overflow snippets, lifting compile rate by almost 40%.</span>
+                <ul class="portfolio-stack" aria-label="Tech stack"><li>ChatGPT</li><li>Java</li><li>Python</li><li>Jupyter</li></ul>
+              </div>
+            </div>
+          </div>
+
 
         </div>
 
