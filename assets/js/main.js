@@ -1086,18 +1086,30 @@
   /**
    * Skills animation
    */
-  let skilsContent = select('.skills-content');
-  if (skilsContent) {
-    new Waypoint({
-      element: skilsContent,
-      offset: '80%',
-      handler: function(direction) {
-        let progress = select('.progress .progress-bar', true);
-        progress.forEach((el) => {
-          el.style.width = el.getAttribute('aria-valuenow') + '%'
-        });
-      }
-    })
+  let skillsContent = select('.skills-content');
+  if (skillsContent) {
+    const fillSkillBars = () => {
+      select('.progress .progress-bar', true).forEach((el) => {
+        el.style.width = el.getAttribute('aria-valuenow') + '%'
+      });
+    }
+
+    // Uses the section's live position, so collapsing the resume or the
+    // portfolio grid above it cannot leave the trigger at a stale offset.
+    if ('IntersectionObserver' in window) {
+      const skillsObserver = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
+          fillSkillBars();
+          skillsObserver.disconnect();
+        }
+      }, {
+        rootMargin: '0px 0px -20% 0px'
+      });
+      skillsObserver.observe(skillsContent);
+    } else {
+      fillSkillBars();
+    }
   }
 
   /**
