@@ -778,25 +778,379 @@ h6 {
   box-shadow: 0 26px 62px rgba(69, 80, 91, 0.22);
 }
 
-#hero .tech-panel-bar {
-  display: flex;
-  gap: 7px;
-  margin-bottom: 14px;
+#hero .hero-tech-panel[hidden] {
+  display: none;
 }
 
-#hero .tech-panel-bar span {
+/* Clips the boot scan-line sweep to the window */
+#hero .hero-tech-panel {
+  overflow: hidden;
+}
+
+/* Title bar: traffic lights left, window title centred */
+#hero .tech-panel-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: -4px -4px 14px;
+}
+
+#hero .tech-panel-lights {
+  display: flex;
+  gap: 8px;
+}
+
+#hero .tech-light {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+/* Bigger invisible hit area for fingers */
+#hero .tech-light::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+#hero .tech-light.light-close {
+  background: #ff5f57;
+}
+
+#hero .tech-light.light-minimize {
+  background: #febc2e;
+}
+
+#hero .tech-light.light-zoom {
+  background: #28c840;
+}
+
+/* Like macOS: the glyphs appear when the pointer is over the light group */
+#hero .tech-light:active {
+  filter: brightness(0.82);
+  transform: scale(0.92);
+}
+
+#hero .tech-light:focus-visible {
+  outline: 2px solid rgba(5, 99, 187, 0.5);
+  outline-offset: 2px;
+}
+
+#hero .tech-panel-title {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(69, 80, 91, 0.62);
+  white-space: nowrap;
+}
+
+/* Green light: taller scrollback */
+#hero .hero-console-output {
+  transition: min-height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), max-height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#hero .hero-tech-panel.is-expanded .hero-console-output {
+  min-height: 220px;
+  max-height: 320px;
+}
+
+/* Boot: a phosphor scan line sweeps down the screen once */
+#hero .hero-tech-panel.is-booting .hero-console::after {
+  content: "";
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: 0;
+  height: 56px;
+  background: linear-gradient(180deg, transparent, rgba(0, 220, 209, 0.16) 50%, transparent);
+  pointer-events: none;
+  animation: shellScan 0.9s ease-out both;
+}
+
+@keyframes shellScan {
+  from {
+    transform: translateY(-60px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(240px);
+    opacity: 0;
+  }
+}
+
+/* Launch button: a tiny terminal key with a blinking cursor */
+#hero .hero-button.terminal-launch {
+  border: 1px solid rgba(20, 30, 40, 0.9);
+  background: linear-gradient(180deg, #2a333d, #151b22);
+  color: #e6f7ff;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 30px rgba(21, 27, 34, 0.28);
+  cursor: pointer;
+}
+
+#hero .hero-button.terminal-launch:hover,
+#hero .hero-button.terminal-launch:focus-visible {
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 34px rgba(21, 27, 34, 0.34), 0 0 0 4px rgba(0, 220, 209, 0.16);
+}
+
+#hero .terminal-launch-glyph {
+  font-weight: 700;
+  color: #00dcd1;
+}
+
+#hero .terminal-launch-glyph b {
+  animation: launchCaret 1s steps(1) infinite;
+}
+
+@keyframes launchCaret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Dock-style dot shows the window is open */
+#hero .terminal-launch-indicator {
+  width: 5px;
+  height: 5px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: #28c840;
+  box-shadow: 0 0 8px rgba(40, 200, 64, 0.8);
+  opacity: 0;
+  transform: scale(0);
+  transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#hero .hero-button.terminal-launch.is-running .terminal-launch-indicator {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Quick-command shortcuts */
+/* Floating dock: a zero-size anchor at the bottom-right; its children hang off that corner,
+   so the window grows up and to the left from wherever the dock was dragged */
+#hero .terminal-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 68px;
+  z-index: 995;
+  width: 0;
+  height: 0;
+  text-align: left;
+}
+
+/* Two classes so this beats the stacked-layout rule (position: relative) in the 1199px media query */
+#hero .terminal-dock > .hero-tech-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+#hero .terminal-dock .hero-tech-panel {
+  width: min(380px, calc(100vw - 24px));
+  max-width: none;
+  margin: 0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+#hero .terminal-dock .hero-tech-panel .hero-console-output {
+  min-height: 72px;
+  max-height: min(180px, 30vh);
+}
+
+#hero .terminal-dock .hero-tech-panel.is-expanded .hero-console-output {
+  min-height: min(220px, 34vh);
+  max-height: min(320px, 46vh);
+}
+
+/* Title bar is the drag handle while floating */
+#hero .hero-tech-panel.is-docked .tech-panel-bar {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+#hero .terminal-dock.is-dragging,
+#hero .terminal-dock.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+#hero .terminal-dock.is-dragging .hero-tech-panel {
+  box-shadow: 0 32px 70px rgba(15, 23, 42, 0.34), 0 6px 18px rgba(15, 23, 42, 0.16);
+}
+
+/* Minimized pill */
+#hero .terminal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(20, 30, 40, 0.9);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2a333d, #151b22);
+  color: #e6f7ff;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 32px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+  user-select: none;
+  transition: box-shadow 0.2s ease;
+}
+
+/* Pill is pinned bottom-right (same corner the floating window starts from); not draggable */
+#hero .terminal-pill-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 68px;
+  z-index: 995;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.88);
+  transform-origin: 100% 100%;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s linear 0.28s;
+}
+
+#hero .terminal-pill-wrap.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
+}
+
+/* Hover × (top-right of the pill): quits completely */
+#hero .terminal-pill-close {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: #3a414b;
+  color: #e6edf3;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+#hero .terminal-pill-close::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+#hero .terminal-pill-close svg {
+  display: block;
   width: 9px;
   height: 9px;
+}
+
+#hero .terminal-pill-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+#hero .terminal-pill-wrap:hover .terminal-pill-close,
+#hero .terminal-pill-wrap:focus-within .terminal-pill-close {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#hero .terminal-pill-close:hover,
+#hero .terminal-pill-close:focus-visible {
+  background: #ff5f57;
+  border-color: rgba(0, 0, 0, 0.2);
+  color: #4d0000;
+  outline: 0;
+}
+
+/* No hover on touch screens: keep the × visible */
+@media (hover: none) {
+  #hero .terminal-pill-close {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+#hero .terminal-pill:hover,
+#hero .terminal-pill:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 36px rgba(15, 23, 42, 0.36), 0 0 0 4px rgba(0, 220, 209, 0.18);
+}
+
+#hero .terminal-pill-dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #0563bb;
+  background: #28c840;
+  box-shadow: 0 0 8px rgba(40, 200, 64, 0.8);
 }
 
-#hero .tech-panel-bar span:nth-child(2) {
-  background: #00a6a6;
+/* Phones: full-width floating window */
+@media (max-width: 767px) {
+  #hero .terminal-dock,
+  #hero .terminal-pill-wrap {
+    right: 12px;
+    bottom: 64px;
+  }
+
+  #hero .terminal-dock .hero-tech-panel {
+    width: calc(100vw - 24px);
+  }
 }
 
-#hero .tech-panel-bar span:nth-child(3) {
-  background: #ffb300;
+/* Short screens (landscape phones): keep the floating window compact */
+@media (max-height: 520px) {
+  #hero .terminal-dock .hero-tech-panel .hero-console-output,
+  #hero .terminal-dock .hero-tech-panel.is-expanded .hero-console-output {
+    min-height: 44px;
+    max-height: 30vh;
+  }
+
+  #hero .terminal-dock .hero-console-shortcuts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #hero .terminal-dock .hero-console-shortcuts button {
+    flex: 0 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .terminal-launch-glyph b,
+  #hero .hero-tech-panel.is-booting .hero-console::after {
+    animation: none;
+  }
+
+  #hero .hero-console-output {
+    transition: none;
+  }
 }
 
 #hero .hero-console {
@@ -822,20 +1176,6 @@ h6 {
   padding-right: 6px;
   scrollbar-color: rgba(5, 99, 187, 0.35) transparent;
   scrollbar-width: thin;
-}
-
-#hero .hero-console-output span {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  column-gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-#hero .hero-console-output span::before {
-  content: ">";
-  color: #00a6a6;
 }
 
 #hero .hero-console-command-line {
@@ -1000,7 +1340,9 @@ h6 {
   }
 }
 
-@media (max-width: 1199px) {
+/* Below 1400px the hero text column reaches under the floating panel (left nav + 3 action buttons),
+   so the terminal sits in the flow under the social links instead of overlapping them */
+@media (max-width: 1399px) {
   #hero .hero-tech-panel {
     position: relative;
     right: auto;
@@ -3638,54 +3980,26 @@ body.dark-mode #hero .social-links a:focus {
   outline-color: rgba(128, 216, 255, 0.26);
 }
 
-body.dark-mode #hero .hero-tech-panel {
-  background: rgba(30, 30, 30, 0.72);
-  border-color: rgba(128, 216, 255, 0.16);
-  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+body.dark-mode #hero .terminal-pill {
+  border-color: rgba(128, 216, 255, 0.32);
+  background: linear-gradient(180deg, #121a23, #070b10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px rgba(0, 0, 0, 0.45);
 }
 
-body.dark-mode #hero .hero-tech-panel:hover {
-  border-color: rgba(128, 216, 255, 0.28);
-  box-shadow: 0 26px 62px rgba(0, 0, 0, 0.42);
+body.dark-mode #hero .tech-light:focus-visible {
+  outline-color: rgba(128, 216, 255, 0.6);
 }
 
-body.dark-mode #hero .hero-console {
-  color: #d1d1d1;
+body.dark-mode #hero .hero-button.terminal-launch {
+  border-color: rgba(128, 216, 255, 0.32);
+  background: linear-gradient(180deg, #121a23, #070b10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px rgba(0, 0, 0, 0.4);
 }
 
-body.dark-mode #hero .hero-console-output {
-  scrollbar-color: rgba(128, 216, 255, 0.34) transparent;
-}
-
-body.dark-mode #hero .hero-console-output span::before {
-  color: #00dcd1;
-}
-
-body.dark-mode #hero .hero-console-output::-webkit-scrollbar-thumb {
-  background: rgba(128, 216, 255, 0.3);
-}
-
-body.dark-mode #hero .hero-console-command-line {
-  background: rgba(10, 18, 24, 0.64);
-  border-color: rgba(128, 216, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-body.dark-mode #hero .hero-console-input {
-  caret-color: #00dcd1;
-}
-
-body.dark-mode #hero .hero-console-prompt {
-  color: #80d8ff;
-}
-
-body.dark-mode #hero .hero-console-input::placeholder {
-  color: rgba(209, 209, 209, 0.48);
-}
-
-body.dark-mode #hero .hero-console-command-line:focus-within {
-  border-color: rgba(0, 220, 209, 0.44);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 3px rgba(0, 220, 209, 0.12);
+body.dark-mode #hero .hero-button.terminal-launch:hover,
+body.dark-mode #hero .hero-button.terminal-launch:focus-visible {
+  border-color: rgba(0, 220, 209, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(0, 220, 209, 0.14);
 }
 
 /*--------------------------------------------------------------
@@ -4440,5 +4754,613 @@ body.dark-mode .dark-mode-button:focus {
   .dark-mode-button {
     top: 15px;
     right: 12px;
+  }
+}
+
+/*--------------------------------------------------------------
+# Hero terminal: realistic dark profile (same in light and dark theme)
+--------------------------------------------------------------*/
+#hero .hero-tech-panel,
+#hero .hero-tech-panel:hover {
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: #14181e;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 26px 60px rgba(10, 16, 24, 0.38),
+    0 6px 18px rgba(10, 16, 24, 0.2);
+  color: #d4dde6;
+  backdrop-filter: none;
+}
+
+/* Title bar (also the drag handle while floating) */
+#hero .tech-panel-bar {
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, #2d323a, #24282f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+#hero .tech-panel-title {
+  color: rgba(230, 237, 243, 0.55);
+}
+
+/* Traffic lights: glyphs are SVGs drawn on a 12x12 grid, so they sit dead-centre */
+#hero .tech-light svg {
+  display: block;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+#hero .tech-light path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+#hero .tech-light.light-zoom path {
+  fill: currentColor;
+  stroke: none;
+}
+
+#hero .tech-light.light-close {
+  color: #4d0000;
+}
+
+#hero .tech-light.light-minimize {
+  color: #985700;
+}
+
+#hero .tech-light.light-zoom {
+  color: #0b5a14;
+}
+
+/* Green: outward arrowheads = expand; inward = shrink back */
+#hero .tech-light.light-zoom .zoom-in,
+#hero .tech-light.light-zoom[aria-pressed="true"] .zoom-out {
+  display: none;
+}
+
+#hero .tech-light.light-zoom[aria-pressed="true"] .zoom-in {
+  display: inline;
+}
+
+#hero .tech-panel-lights:hover svg,
+#hero .tech-light:focus-visible svg {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  #hero .tech-light svg {
+    opacity: 1;
+  }
+}
+
+/* Body */
+#hero .hero-console {
+  gap: 0;
+  color: #d4dde6;
+  font-size: 12px;
+}
+
+#hero .hero-console-output {
+  gap: 10px;
+  min-height: 96px;
+  max-height: 170px;
+  padding: 12px 14px 8px;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+#hero .hero-console-output::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#hero .hero-tech-panel.is-booting .hero-console::after {
+  left: 0;
+  right: 0;
+}
+
+/* Scrollback */
+#hero .term-entry {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+#hero .term-command {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#hero .term-user {
+  color: #7ee787;
+  font-weight: 700;
+}
+
+#hero .term-sep {
+  color: #8b98a5;
+}
+
+#hero .term-path {
+  color: #79c0ff;
+  font-weight: 700;
+}
+
+#hero .term-typed {
+  color: #f0f6fc;
+}
+
+#hero .term-output {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 2px solid rgba(121, 192, 255, 0.16);
+}
+
+#hero .term-line {
+  min-width: 0;
+  color: #c9d4de;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#hero .term-line.is-system {
+  color: #8b98a5;
+}
+
+#hero .term-line.is-welcome {
+  color: #f0f6fc;
+  font-weight: 700;
+}
+
+#hero .term-line.is-welcome.is-sub {
+  color: #8b98a5;
+  font-weight: 400;
+}
+
+#hero .term-line.is-progress {
+  color: #56d4dd;
+}
+
+#hero .term-line.is-error {
+  color: #ff7b72;
+}
+
+#hero .term-line.is-hint {
+  color: #8b98a5;
+  font-style: italic;
+}
+
+#hero .term-line.is-heading {
+  margin-top: 2px;
+  color: #d2a8ff;
+  font-weight: 700;
+}
+
+#hero .term-key {
+  color: #56d4dd;
+  font-weight: 700;
+}
+
+#hero .term-line.is-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15ch) minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+#hero .term-cmdcol {
+  color: #7ee787;
+}
+
+/* ls output: names in columns, each clickable */
+#hero .term-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 2px 12px;
+}
+
+#hero .term-file {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #79c0ff;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+#hero .term-file:hover,
+#hero .term-file:focus-visible {
+  outline: 0;
+  color: #a5d6ff;
+  text-decoration: underline;
+}
+
+/* Prompt line: plain, like a real shell */
+#hero .hero-console-command-line,
+#hero .hero-console-command-line:focus-within {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.02);
+  box-shadow: none;
+}
+
+#hero .hero-console-prompt {
+  color: inherit;
+}
+
+#hero .hero-console-input {
+  color: #f0f6fc;
+  caret-color: #7ee787;
+}
+
+#hero .hero-console-input::placeholder {
+  color: rgba(139, 152, 165, 0.6);
+}
+
+/* Suggestions panel */
+#hero .hero-console-suggest {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
+  border-radius: 0 0 10px 10px;
+}
+
+#hero .hero-console-suggest.is-flash {
+  animation: termSuggestFlash 0.45s ease;
+}
+
+@keyframes termSuggestFlash {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  40% {
+    box-shadow: inset 0 0 0 1px rgba(86, 212, 221, 0.45);
+  }
+}
+
+#hero .term-suggest-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: "Open Sans", sans-serif;
+}
+
+#hero .term-suggest-label {
+  color: #8b98a5;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#hero .hero-console-suggest.is-completing .term-suggest-label {
+  color: #56d4dd;
+}
+
+#hero .term-suggest-hint {
+  color: rgba(139, 152, 165, 0.75);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#hero .hero-console-shortcuts,
+#hero .term-completions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#hero .hero-console-shortcuts[hidden],
+#hero .term-completions[hidden] {
+  display: none;
+}
+
+#hero .hero-console-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+  font-family: "Open Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+#hero .hero-console-shortcuts button i {
+  color: #56d4dd;
+  font-size: 12px;
+}
+
+#hero .hero-console-shortcuts button:hover,
+#hero .hero-console-shortcuts button:focus-visible {
+  border-color: rgba(86, 212, 221, 0.5);
+  background: rgba(86, 212, 221, 0.12);
+  color: #ffffff;
+  outline: 0;
+  transform: translateY(-1px);
+}
+
+#hero .hero-console-shortcuts button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+  transform: none;
+}
+
+#hero .term-completion {
+  min-height: 25px;
+  padding: 0 9px;
+  border: 1px solid rgba(126, 231, 135, 0.22);
+  border-radius: 6px;
+  background: rgba(126, 231, 135, 0.06);
+  color: #c9d4de;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#hero .term-completion:hover,
+#hero .term-completion:focus-visible {
+  border-color: rgba(126, 231, 135, 0.55);
+  background: rgba(126, 231, 135, 0.14);
+  outline: 0;
+}
+
+#hero .term-match {
+  color: #7ee787;
+  font-weight: 700;
+}
+
+#hero .term-more {
+  align-self: center;
+  color: #8b98a5;
+  font-size: 11px;
+}
+
+/* Pill: green dot only while a session is alive (minimized) */
+#hero .terminal-pill .terminal-pill-dot {
+  width: 0;
+  margin-left: -8px;
+  opacity: 0;
+  transform: scale(0);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.2s ease, margin 0.2s ease;
+}
+
+#hero .terminal-pill.is-running .terminal-pill-dot {
+  width: 6px;
+  margin-left: 0;
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Small screens */
+@media (max-width: 992px) {
+  #hero .hero-console {
+    font-size: 11.5px;
+  }
+
+  #hero .hero-console-command-line {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 575px) {
+  #hero .term-line.is-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .hero-console-suggest.is-flash {
+    animation: none;
+  }
+}
+
+/* The open/close animations drive transform; a CSS transition on it would only add drag */
+#hero .hero-tech-panel {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .terminal-pill-wrap,
+  #hero .terminal-pill-close {
+    transition: none;
+  }
+}
+
+/*--------------------------------------------------------------
+# Hero terminal: screen with inline prompt + fixed guide panel
+--------------------------------------------------------------*/
+/* Output no longer scrolls on its own; the whole screen does */
+#hero .hero-console-output,
+#hero .hero-tech-panel.is-expanded .hero-console-output,
+#hero .terminal-dock .hero-tech-panel .hero-console-output,
+#hero .terminal-dock .hero-tech-panel.is-expanded .hero-console-output {
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  transition: none;
+}
+
+#hero .hero-console-output:empty {
+  display: none;
+}
+
+#hero .hero-console-output:not(:empty) {
+  margin-bottom: 10px;
+}
+
+/* Fixed-size screen: typing or new output never resizes the window.
+   Plain block flow (not grid/flex) so rows can never be squeezed to fit the height and overlap. */
+#hero .hero-console-screen {
+  display: block;
+  height: 190px;
+  padding: 12px 14px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: text;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-width: thin;
+  transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#hero .hero-console-screen::-webkit-scrollbar {
+  width: 6px;
+}
+
+#hero .hero-console-screen::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+#hero .hero-tech-panel.is-expanded .hero-console-screen {
+  height: 330px;
+}
+
+#hero .terminal-dock .hero-tech-panel .hero-console-screen {
+  height: min(200px, 34vh);
+}
+
+#hero .terminal-dock .hero-tech-panel.is-expanded .hero-console-screen {
+  height: min(330px, 50vh);
+}
+
+@media (max-height: 520px) {
+  #hero .terminal-dock .hero-tech-panel .hero-console-screen,
+  #hero .terminal-dock .hero-tech-panel.is-expanded .hero-console-screen {
+    height: 30vh;
+  }
+}
+
+/* Live prompt: just another line at the bottom of the screen */
+#hero .hero-console-command-line,
+#hero .hero-console-command-line:focus-within {
+  display: grid;
+  grid-template-columns: max-content minmax(6ch, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#hero .term-input-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+#hero .hero-console-input {
+  position: relative;
+  z-index: 1;
+  height: 1.5em;
+  padding: 0;
+  background: transparent;
+  line-height: 1.5;
+}
+
+/* Ghost suggestion sits exactly under the input text */
+#hero .term-ghost {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre;
+  pointer-events: none;
+}
+
+#hero .term-ghost-typed {
+  color: transparent;
+}
+
+#hero .term-ghost-rest {
+  color: rgba(139, 152, 165, 0.6);
+}
+
+/* Guide panel: one header line + one row of chips (scrolls sideways), so its height never changes */
+#hero .term-suggest-label {
+  flex: 0 0 auto;
+}
+
+#hero .term-suggest-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+
+#hero .hero-console-shortcuts {
+  flex-wrap: nowrap;
+  padding: 2px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+
+#hero .hero-console-shortcuts::-webkit-scrollbar {
+  display: none;
+}
+
+#hero .hero-console-shortcuts button {
+  flex: 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .hero-console-screen {
+    transition: none;
+  }
+}
+
+/* iOS zooms the page when focusing an input under 16px; keep the prompt input (and its ghost) at 16px on touch screens */
+@media (pointer: coarse) {
+  #hero .hero-console-input,
+  #hero .term-ghost {
+    font-size: 16px;
+  }
+}
+
+/* Very narrow phones: tighter screen padding so the prompt keeps room to type */
+@media (max-width: 380px) {
+  #hero .hero-console-screen {
+    padding: 10px 10px 10px;
+  }
+
+  #hero .hero-console-suggest {
+    padding: 8px 10px 10px;
+  }
+
+  #hero .tech-panel-title {
+    display: none;
   }
 }

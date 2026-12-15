@@ -166,6 +166,7 @@
     const heroTerminalInput = select('#hero-terminal-input');
     const heroTerminalOutput = select('#hero-terminal-output');
     const heroTerminalPrompt = select('.hero-console-prompt');
+    const heroTerminalScreen = select('.hero-console-screen');
     const terminalCommands = ['cat', 'cd', 'clear', 'date', 'echo', 'find', 'grep', 'help', 'history', 'ls', 'man', 'open', 'pwd', 'sudo', 'tree', 'uname', 'whoami'];
     const terminalHistory = [];
     let terminalHistoryIndex = 0;
@@ -412,17 +413,19 @@
       return links;
     }, {});
 
-    const getDefaultTerminalLines = () => {
+    const getTerminalTryLine = () => {
       const files = getTerminalFileNames();
       const catExample = files.includes('skills') ? 'skills' : files[0] || 'about';
       const grepExample = files.includes('work') ? 'work' : catExample;
       const navExample = files.includes('contact') ? 'cd contact' : 'ls';
-
-      return [
-        'Azmain website shell',
-        `type help, ls, cat ${catExample}, grep python ${grepExample}, or ${navExample}`
-      ];
+      return `try: help, ls, cat ${catExample}, grep python ${grepExample}, or ${navExample}`;
     }
+
+    // Welcome banner only; suggestions live in their own panel below the prompt
+    const getDefaultTerminalLines = () => [
+      "Welcome to Azmain's portfolio shell.",
+      'Type a command below, or pick a quick command.'
+    ];
 
     const readTerminalFile = (fileName) => {
       const file = getTerminalFiles()[slugTerminalName(fileName)];
@@ -433,9 +436,20 @@
 
     const formatTerminalPrompt = (promptPath = currentTerminalPath) => `azmain@website:${promptPath}$`;
 
+    // Coloured prompt: user@host (green) : path (blue) $
+    const buildTerminalPrompt = (container, promptPath) => {
+      container.textContent = '';
+      [['term-user', 'azmain@website'], ['term-sep', ':'], ['term-path', promptPath], ['term-sep', '$']].forEach(([className, text]) => {
+        const part = document.createElement('span');
+        part.className = className;
+        part.textContent = text;
+        container.appendChild(part);
+      });
+    }
+
     const syncTerminalPrompt = () => {
       if (!heroTerminalPrompt) return;
-      heroTerminalPrompt.textContent = formatTerminalPrompt();
+      buildTerminalPrompt(heroTerminalPrompt, currentTerminalPath);
     }
 
     const moveTerminalCaretToEnd = () => {
@@ -444,19 +458,131 @@
       heroTerminalInput.setSelectionRange(endPosition, endPosition);
     }
 
-    const renderTerminalLines = (lines) => {
-      if (!heroTerminalOutput) return;
-      heroTerminalOutput.innerHTML = '';
-      lines.forEach((line) => {
-        const terminalLine = document.createElement('span');
-        terminalLine.textContent = line;
-        heroTerminalOutput.appendChild(terminalLine);
-      });
-      heroTerminalOutput.scrollTop = 0;
+    /*
+     * Scrollback: each command becomes an entry (prompt + command, then its output), appended like a
+     * real terminal and auto-scrolled to the newest. Lines are lightly typed for colour:
+     * errors, hints, "Label: value", headings, help rows, and ls listings (clickable).
+     */
+    const TERMINAL_MAX_ENTRIES = 40;
+    let terminalRunCommand = null; // set below: types a command into the prompt, then runs it
+
+    // The screen scrolls as one piece (output + live prompt), so the prompt is always the last line
+    const scrollTerminalToEnd = () => {
+      const screen = heroTerminalScreen || heroTerminalOutput;
+      if (screen) screen.scrollTop = screen.scrollHeight;
     }
 
-    const renderTerminalResult = (rawCommand, lines, promptPath = currentTerminalPath) => {
-      renderTerminalLines([`${formatTerminalPrompt(promptPath)} ${rawCommand}`, ...lines]);
+    const trimTerminalScrollback = () => {
+      while (heroTerminalOutput.children.length > TERMINAL_MAX_ENTRIES) {
+        heroTerminalOutput.firstElementChild.remove();
+      }
+    }
+
+    const clearTerminalScreen = () => {
+      if (heroTerminalOutput) heroTerminalOutput.textContent = '';
+    }
+
+    const makeTerminalLine = (line) => {
+      const text = String(line);
+      const row = document.createElement('div');
+      row.className = 'term-line';
+
+      const isError = /command not found|no such|no matches|permission denied|nothing to open|^usage:/i.test(text);
+      const isHint = /^(use |try[: ]|navigating to|opening )/i.test(text);
+      const helpRow = text.match(/^ {2}(\S.*?) {2,}(.+)$/);
+      const keyValue = text.match(/^([A-Za-z][\w &'().,/+#-]{0,38}):\s+(.+)$/);
+
+      if (isError) {
+        row.classList.add('is-error');
+        row.textContent = text;
+      } else if (isHint) {
+        row.classList.add('is-hint');
+        row.textContent = text;
+      } else if (helpRow) {
+        row.classList.add('is-row');
+        const commandCell = document.createElement('span');
+        commandCell.className = 'term-cmdcol';
+        commandCell.textContent = helpRow[1];
+        const description = document.createElement('span');
+        description.textContent = helpRow[2];
+        row.append(commandCell, description);
+      } else if (/^[^:]{1,40}:$/.test(text)) {
+        row.classList.add('is-heading');
+        row.textContent = text;
+      } else if (keyValue) {
+        const key = document.createElement('span');
+        key.className = 'term-key';
+        key.textContent = `${keyValue[1]}:`;
+        row.append(key, ` ${keyValue[2]}`);
+      } else {
+        row.textContent = text;
+      }
+      return row;
+    }
+
+    // ls-style listing: names in columns; clicking one runs `cat <name>`
+    const makeTerminalGrid = (names) => {
+      const grid = document.createElement('div');
+      grid.className = 'term-grid';
+      names.forEach((name) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'term-file';
+        item.textContent = name;
+        item.title = `cat ${name}`;
+        item.addEventListener('click', () => terminalRunCommand && terminalRunCommand(`cat ${name}`));
+        grid.appendChild(item);
+      });
+      return grid;
+    }
+
+    const appendTerminalEntry = (promptPath, rawCommand, lines = [], command = '') => {
+      if (!heroTerminalOutput) return;
+      const entry = document.createElement('div');
+      entry.className = 'term-entry';
+
+      const commandRow = document.createElement('div');
+      commandRow.className = 'term-command';
+      const prompt = document.createElement('span');
+      prompt.className = 'term-prompt';
+      buildTerminalPrompt(prompt, promptPath);
+      const typed = document.createElement('span');
+      typed.className = 'term-typed';
+      typed.textContent = rawCommand;
+      commandRow.append(prompt, ' ', typed);
+      entry.appendChild(commandRow);
+
+      if (lines.length) {
+        const output = document.createElement('div');
+        output.className = 'term-output';
+        const names = lines.map((line) => String(line).replace(/^\.\/?/, '')).filter(Boolean);
+        const isListing = ['ls', 'tree', 'find'].includes(command) && lines.every((line) => /^[\w./-]+$/.test(line));
+        if (isListing && names.length) {
+          output.appendChild(makeTerminalGrid(names));
+        } else {
+          lines.forEach((line) => output.appendChild(makeTerminalLine(line)));
+        }
+        entry.appendChild(output);
+      }
+
+      heroTerminalOutput.appendChild(entry);
+      trimTerminalScrollback();
+      scrollTerminalToEnd();
+    }
+
+    // System text with no prompt (login line, welcome banner). Returns the last line so it can be updated.
+    const appendTerminalSystem = (lines, extraClass = '') => {
+      if (!heroTerminalOutput) return null;
+      let last = null;
+      lines.forEach((line, index) => {
+        last = document.createElement('div');
+        last.className = `term-line is-system${extraClass ? ` ${extraClass}` : ''}${extraClass === 'is-welcome' && index > 0 ? ' is-sub' : ''}`;
+        last.textContent = line;
+        heroTerminalOutput.appendChild(last);
+      });
+      trimTerminalScrollback();
+      scrollTerminalToEnd();
+      return last;
     }
 
     const scrollTerminalTo = (sectionId) => {
@@ -464,14 +590,17 @@
     }
 
     const terminalHelp = () => [
-      'Linux-style commands:',
-      'ls, tree, pwd, whoami, uname, date, history, clear',
-      'cat <file>, grep <term> <file>, echo <text>',
-      'Navigation:',
-      `cd ${getTerminalFileNames().join(' | ')} | ..`,
-      `open ${Object.keys(getTerminalExternalLinks()).join(' | ')} | <file> | <project>`,
+      'Commands:',
+      '  ls              list the sections you can read',
+      '  cat <section>   read a section, e.g. cat skills',
+      '  cd <section>    scroll the page to a section',
+      '  open <name>     open a project or profile, e.g. open github',
+      '  grep <word>     search everything, e.g. grep python',
+      '  history         show what you have typed',
+      '  clear           clear the screen',
+      `Sections: ${getTerminalFileNames().join(', ')}`,
       `Projects: ${Object.keys(getPortfolioProjects()).join(', ')}`,
-      `Files: ${getTerminalFileNames().join(', ')}`
+      `Profiles: ${Object.keys(getTerminalExternalLinks()).join(', ')}`
     ];
 
     const runTerminalCommand = (rawCommand) => {
@@ -604,54 +733,130 @@
         default:
           return [
             `${command}: command not found`,
-            getDefaultTerminalLines()[1].replace('type ', 'try ')
+            getTerminalTryLine()
           ];
       }
     }
 
-    const autocompleteTerminalCommand = () => {
-      if (!heroTerminalInput) return;
+    /*
+     * Suggestions without layout changes:
+     * - ghost text after the cursor shows the best completion (fish-style); Tab or → accepts it
+     * - the guide panel's one-line hint names it and a few alternatives
+     * Nothing here changes height, so the prompt never moves while typing.
+     */
+    const terminalSuggestHint = heroTerminal.querySelector('.term-suggest-hint');
+    const terminalGhostTyped = heroTerminal.querySelector('.term-ghost-typed');
+    const terminalGhostRest = heroTerminal.querySelector('.term-ghost-rest');
+    const terminalShortcuts = Array.from(heroTerminal.querySelectorAll('.hero-console-shortcuts button'));
+    const terminalArgCommands = ['cat', 'cd', 'open', 'grep', 'man', 'echo'];
+    const terminalFineInput = window.matchMedia('(pointer: fine)');
+    let terminalOnBeforeRun = () => {};
 
-      const value = heroTerminalInput.value;
+    const getTerminalCompletions = (value) => {
       const parts = tokenizeTerminalCommand(value);
-      const activeToken = parts[parts.length - 1] || '';
-      const candidates = [...terminalCommands, ...getTerminalFileNames(true), ...Object.keys(getTerminalExternalLinks()), ...Object.keys(getPortfolioProjects())];
-      const matches = candidates.filter((candidate) => candidate.startsWith(activeToken.toLowerCase()));
+      const endsWithSpace = /\s$/.test(value);
+      const active = endsWithSpace ? '' : (parts[parts.length - 1] || '');
+      const isFirstWord = parts.length === 0 || (parts.length === 1 && !endsWithSpace);
+      const command = (parts[0] || '').toLowerCase();
+      const files = getTerminalFileNames();
+      let pool;
 
-      if (matches.length === 1) {
-        heroTerminalInput.value = `${value.slice(0, value.length - activeToken.length)}${matches[0]}`;
-        moveTerminalCaretToEnd();
-      } else if (matches.length > 1) {
-        renderTerminalResult(value || 'tab', matches);
+      if (isFirstWord) {
+        pool = [...terminalCommands, ...files];
+      } else if (command === 'cd') {
+        pool = [...files, '..'];
+      } else if (command === 'open') {
+        pool = [...Object.keys(getTerminalExternalLinks()), ...Object.keys(getPortfolioProjects()), ...files];
+      } else if (command === 'cat' || command === 'grep') {
+        pool = files;
+      } else {
+        pool = [];
+      }
+
+      const needle = active.toLowerCase();
+      const matches = [...new Set(pool)].filter((candidate) => candidate.startsWith(needle) && candidate !== needle && (needle || !isFirstWord));
+      return { active, matches };
+    }
+
+    const getTerminalSuggestion = () => {
+      if (!heroTerminalInput) return null;
+      const value = heroTerminalInput.value;
+      const caretAtEnd = heroTerminalInput.selectionStart === value.length;
+      if (!value.trim() || !caretAtEnd) return null;
+      const { active, matches } = getTerminalCompletions(value);
+      return matches.length ? { active, matches } : null;
+    }
+
+    const updateTerminalSuggestions = () => {
+      if (!heroTerminalInput) return;
+      const value = heroTerminalInput.value;
+      const suggestion = getTerminalSuggestion();
+      const overflowing = heroTerminalInput.scrollWidth > heroTerminalInput.clientWidth + 1;
+
+      if (terminalGhostTyped && terminalGhostRest) {
+        terminalGhostTyped.textContent = value;
+        terminalGhostRest.textContent = suggestion && !overflowing ? suggestion.matches[0].slice(suggestion.active.length) : '';
+      }
+
+      if (!terminalSuggestHint) return;
+      if (!value.trim()) {
+        terminalSuggestHint.textContent = terminalFineInput.matches ? 'Enter to run · Tab to complete · ↑ history' : 'Tap one, or type help';
+      } else if (suggestion) {
+        const [best, ...others] = suggestion.matches;
+        const also = others.length ? ` · also ${others.slice(0, 4).join(', ')}${others.length > 4 ? '…' : ''}` : '';
+        terminalSuggestHint.textContent = `${terminalFineInput.matches ? 'Tab ⇥' : 'Suggestion:'} ${best}${also}`;
+      } else {
+        terminalSuggestHint.textContent = 'Press Enter to run';
       }
     }
+
+    const acceptTerminalSuggestion = () => {
+      const suggestion = getTerminalSuggestion();
+      if (!suggestion) return false;
+      const match = suggestion.matches[0];
+      const value = heroTerminalInput.value;
+      heroTerminalInput.value = `${value.slice(0, value.length - suggestion.active.length)}${match}${terminalArgCommands.includes(match) ? ' ' : ''}`;
+      moveTerminalCaretToEnd();
+      updateTerminalSuggestions();
+      return true;
+    }
+
+    // Clicking anywhere on the screen puts the cursor in the prompt (unless you're selecting text or clicking a link-like item)
+    heroTerminalScreen?.addEventListener('click', (event) => {
+      if (event.target.closest('button, a, input')) return;
+      if (String(window.getSelection ? window.getSelection() : '').length) return;
+      heroTerminalInput.focus({ preventScroll: true });
+    });
 
     heroTerminal.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!heroTerminalInput) return;
 
       const rawCommand = heroTerminalInput.value.trim();
+      const promptPath = currentTerminalPath;
+      terminalOnBeforeRun();
 
       if (!rawCommand) {
-        renderTerminalLines(getDefaultTerminalLines());
+        appendTerminalEntry(promptPath, '');
         return;
       }
 
-      const promptPath = currentTerminalPath;
       terminalHistory.push(rawCommand);
       terminalHistoryIndex = terminalHistory.length;
+      heroTerminalInput.value = '';
 
       if (rawCommand.toLowerCase() === 'clear') {
-        renderTerminalLines(getDefaultTerminalLines());
-        heroTerminalInput.value = '';
+        clearTerminalScreen();
+        updateTerminalSuggestions();
         return;
       }
 
-      const result = runTerminalCommand(rawCommand);
-      renderTerminalResult(rawCommand, result, promptPath);
-
-      heroTerminalInput.value = '';
+      const command = (tokenizeTerminalCommand(rawCommand)[0] || '').toLowerCase();
+      appendTerminalEntry(promptPath, rawCommand, runTerminalCommand(rawCommand), command);
+      updateTerminalSuggestions();
     });
+
+    heroTerminalInput?.addEventListener('input', updateTerminalSuggestions);
 
     heroTerminalInput?.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowUp') {
@@ -659,6 +864,7 @@
         terminalHistoryIndex = Math.max(terminalHistoryIndex - 1, 0);
         heroTerminalInput.value = terminalHistory[terminalHistoryIndex] || '';
         moveTerminalCaretToEnd();
+        updateTerminalSuggestions();
       }
 
       if (event.key === 'ArrowDown') {
@@ -666,16 +872,518 @@
         terminalHistoryIndex = Math.min(terminalHistoryIndex + 1, terminalHistory.length);
         heroTerminalInput.value = terminalHistory[terminalHistoryIndex] || '';
         moveTerminalCaretToEnd();
+        updateTerminalSuggestions();
       }
 
       if (event.key === 'Tab') {
         event.preventDefault();
-        autocompleteTerminalCommand();
+        acceptTerminalSuggestion();
+      }
+
+      // → at the end of the line accepts the ghost suggestion, like fish
+      if (event.key === 'ArrowRight' && heroTerminalInput.selectionStart === heroTerminalInput.value.length) {
+        if (acceptTerminalSuggestion()) event.preventDefault();
       }
     });
 
-    renderTerminalLines(getDefaultTerminalLines());
+    heroTerminalInput?.addEventListener('keyup', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') updateTerminalSuggestions();
+    });
+
+    // Quick commands (and clickable ls names): type the command visibly so people learn it, then run it
+    const submitTerminalCommand = () => {
+      if (typeof heroTerminal.requestSubmit === 'function') {
+        heroTerminal.requestSubmit();
+      } else {
+        heroTerminal.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    let terminalTyping = false;
+    terminalRunCommand = (command) => {
+      if (terminalTyping || !heroTerminalInput) return;
+      terminalOnBeforeRun();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        heroTerminalInput.value = command;
+        submitTerminalCommand();
+        return;
+      }
+
+      terminalTyping = true;
+      terminalShortcuts.forEach((button) => { button.disabled = true; });
+      let typed = 0;
+      heroTerminalInput.value = '';
+      const typeNext = () => {
+        typed += 1;
+        heroTerminalInput.value = command.slice(0, typed);
+        updateTerminalSuggestions();
+        if (typed < command.length) {
+          setTimeout(typeNext, 38);
+          return;
+        }
+        setTimeout(() => {
+          submitTerminalCommand();
+          terminalTyping = false;
+          terminalShortcuts.forEach((button) => { button.disabled = false; });
+        }, 170);
+      };
+      typeNext();
+    }
+
+    terminalShortcuts.forEach((button) => {
+      button.addEventListener('click', () => terminalRunCommand(button.dataset.command));
+    });
+
+    /**
+     * Terminal window
+     * - Opens out of the launch button, boots, and closes/minimizes back into it.
+     * - Sticky: while open or minimized, scrolling past the hero moves it into a floating dock
+     *   (bottom-right). Minimized becomes a pill that follows you; close removes it entirely.
+     * - The floating window (title bar) and the pill can be dragged; they stay inside the viewport.
+     */
+    const terminalWindow = select('#hero-terminal-window');
+    const terminalLaunch = select('#hero-terminal-launch');
+    const terminalSlot = select('.hero-terminal-slot');
+    const terminalDock = select('#terminal-dock');
+    const terminalPillWrap = select('.terminal-pill-wrap');
+    const terminalPill = terminalPillWrap ? terminalPillWrap.querySelector('.terminal-pill') : null;
+    const terminalPillClose = terminalPillWrap ? terminalPillWrap.querySelector('.terminal-pill-close') : null;
+    if (terminalWindow && terminalLaunch && terminalSlot && terminalDock && terminalPill && terminalPillClose) {
+      const terminalLaunchText = terminalLaunch.querySelector('.terminal-launch-text');
+      const terminalZoom = terminalWindow.querySelector('.light-zoom');
+      const terminalBar = terminalWindow.querySelector('.tech-panel-bar');
+      const terminalHero = select('#hero');
+      const terminalHeader = select('#header');
+      const terminalMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const terminalFinePointer = window.matchMedia('(pointer: fine)');
+      const terminalPhone = window.matchMedia('(max-width: 767px)');
+      let terminalState = 'closed'; // closed | minimized | open
+      let terminalInDock = false; // like a Dock icon: once opened, the pill stays while scrolling, even after close
+      let terminalDocked = false;
+      let terminalAnim = null; // the running open/close animation
+      let terminalAnimDone = null; // its completion step, run early if the user interrupts
+      let terminalBootTimers = [];
+      let terminalDockPos = null; // { right, bottom } once the user has dragged it
+
+      const animateOk = () => !terminalMotion.matches && typeof terminalWindow.animate === 'function';
+
+      const clearTerminalBoot = () => {
+        terminalBootTimers.forEach(clearTimeout);
+        terminalBootTimers = [];
+        terminalWindow.classList.remove('is-booting');
+      };
+
+      const terminalLoginStamp = () => {
+        const now = new Date();
+        const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `Last login: ${days[now.getDay()]} ${months[now.getMonth()]} ${now.getDate()} ${now.toTimeString().slice(0, 8)} on ttys001`;
+      };
+
+      // Fresh session: login line, short init with a progress bar, then the welcome banner
+      const bootTerminal = () => {
+        clearTerminalBoot();
+        clearTerminalScreen();
+        const login = terminalLoginStamp();
+        if (terminalMotion.matches) {
+          appendTerminalSystem([login]);
+          return;
+        }
+
+        terminalWindow.classList.add('is-booting');
+        const later = (ms, fn) => terminalBootTimers.push(setTimeout(fn, ms));
+        let initLine = null;
+        let barLine = null;
+        later(260, () => appendTerminalSystem([login]));
+        later(480, () => { initLine = appendTerminalSystem(['Initializing portfolio shell...']); });
+        for (let step = 0; step <= 10; step += 1) {
+          later(600 + (step * 55), () => {
+            const bar = `[${'█'.repeat(step)}${'░'.repeat(10 - step)}] ${step * 10}%`;
+            if (barLine) barLine.textContent = bar;
+            else barLine = appendTerminalSystem([bar], 'is-progress');
+          });
+        }
+        later(600 + (11 * 55) + 200, () => {
+          if (initLine) initLine.remove();
+          if (barLine) barLine.remove();
+          terminalWindow.classList.remove('is-booting');
+        });
+      };
+
+      const setTerminalExpanded = (isExpanded) => {
+        terminalWindow.classList.toggle('is-expanded', isExpanded);
+        terminalZoom.setAttribute('aria-pressed', String(isExpanded));
+        terminalZoom.setAttribute('aria-label', isExpanded ? 'Shrink terminal' : 'Expand terminal');
+        terminalZoom.title = isExpanded ? 'Shrink' : 'Expand';
+      };
+
+      const resetTerminalSession = () => {
+        clearTerminalBoot();
+        terminalHistory.length = 0;
+        terminalHistoryIndex = 0;
+        currentTerminalPath = '~';
+        syncTerminalPrompt();
+        heroTerminalInput.value = '';
+        clearTerminalScreen();
+        setTerminalExpanded(false);
+        updateTerminalSuggestions();
+      };
+
+      // Where the window flies to/from: the pill while floating, otherwise the launch button
+      const terminalAnchor = () => (terminalDocked ? terminalPill : terminalLaunch);
+
+      // Transform that maps the window onto the anchor (window uses top-left origin)
+      const terminalAnchorTransform = () => {
+        const win = terminalWindow.getBoundingClientRect();
+        const target = terminalAnchor().getBoundingClientRect();
+        return `translate(${target.left - win.left}px, ${target.top - win.top}px) scale(${target.width / win.width}, ${target.height / win.height})`;
+      };
+
+      const syncTerminalChrome = () => {
+        const isOpen = terminalState === 'open';
+        terminalLaunch.setAttribute('aria-expanded', String(isOpen));
+        terminalLaunch.classList.toggle('is-running', terminalState !== 'closed');
+        terminalLaunchText.textContent = isOpen ? 'Hide Terminal' : (terminalState === 'minimized' ? 'Show Terminal' : 'Open Terminal');
+
+        // Pill = Dock icon. Green dot only while a session is alive (minimized); closed = no dot, starts fresh
+        const showPill = terminalDocked && terminalState !== 'open';
+        terminalPillWrap.classList.toggle('is-visible', showPill);
+        terminalPill.classList.toggle('is-running', terminalState === 'minimized');
+        terminalPill.setAttribute('aria-label', terminalState === 'minimized' ? 'Restore terminal' : 'Open terminal');
+        terminalPill.title = terminalState === 'minimized' ? 'Restore terminal' : 'Open terminal';
+        [terminalPill, terminalPillClose].forEach((button) => {
+          button.tabIndex = showPill ? 0 : -1;
+          button.setAttribute('aria-hidden', String(!showPill));
+        });
+        terminalBar.title = terminalDocked ? 'Drag to move' : '';
+      };
+
+      // ---- Floating position: kept inside the viewport, clear of the side nav and the top corner buttons
+      const defaultDockPos = () => (terminalPhone.matches ? { right: 12, bottom: 64 } : { right: 20, bottom: 68 });
+
+      const clampDockPos = (pos) => {
+        const width = terminalWindow.offsetWidth;
+        const height = terminalWindow.offsetHeight;
+        const viewportWidth = document.documentElement.clientWidth;
+        // Visual viewport = the part not covered by the on-screen keyboard (phones)
+        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const sideNav = terminalHeader && window.innerWidth >= 993 ? Math.max(terminalHeader.getBoundingClientRect().right, 0) : 0;
+        const pad = 8;
+        const topClear = 70; // dark-mode toggle and mobile menu button live up there
+        return {
+          right: Math.max(pad, Math.min(pos.right, viewportWidth - width - sideNav - pad)),
+          bottom: Math.max(pad, Math.min(pos.bottom, viewportHeight - height - topClear))
+        };
+      };
+
+      const placeDock = () => {
+        if (!terminalDocked || terminalWindow.hidden) return;
+        const pos = clampDockPos(terminalDockPos || defaultDockPos());
+        // Lift the floating window above the on-screen keyboard while typing on a phone
+        const viewport = window.visualViewport;
+        const keyboardInset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+        terminalDock.style.right = `${pos.right}px`;
+        terminalDock.style.bottom = `${pos.bottom + keyboardInset}px`;
+      };
+
+      // Keep the inline window on screen if it opened below the fold (phones/tablets, where it sits in the flow)
+      const keepTerminalInView = () => {
+        if (terminalDocked || terminalWindow.hidden) return;
+        const rect = terminalWindow.getBoundingClientRect();
+        const overflow = rect.bottom - (window.innerHeight - 16);
+        if (overflow > 0) {
+          window.scrollBy({ top: Math.min(overflow, rect.top - 16), behavior: terminalMotion.matches ? 'auto' : 'smooth' });
+        }
+      };
+
+      const bounce = (element) => {
+        if (!animateOk()) return;
+        element.animate([
+          { transform: 'scale(1)' },
+          { transform: 'scale(0.92)', offset: 0.35 },
+          { transform: 'scale(1.04)', offset: 0.7 },
+          { transform: 'scale(1)' }
+        ], { duration: 380, easing: 'ease-out' });
+      };
+
+      // ---- Dock / undock as the hero scrolls out of / back into view
+      const setTerminalDocked = (shouldDock) => {
+        if (shouldDock === terminalDocked) return;
+        const inputHadFocus = document.activeElement === heroTerminalInput;
+        terminalDocked = shouldDock;
+
+        if (shouldDock) {
+          // On stacked layouts the window takes up space in the hero; hold that space so the page doesn't jump
+          if (!terminalWindow.hidden && getComputedStyle(terminalWindow).position !== 'absolute') {
+            terminalSlot.style.minHeight = `${terminalSlot.offsetHeight}px`;
+          }
+          terminalDock.appendChild(terminalWindow);
+          terminalWindow.classList.add('is-docked');
+
+          // Phones: tuck straight into the pill so the floating window never covers the page by surprise
+          if (terminalState === 'open' && terminalPhone.matches) {
+            terminalWindow.hidden = true;
+            terminalState = 'minimized';
+          }
+          placeDock();
+
+          if (terminalState === 'open' && animateOk()) {
+            terminalWindow.style.transformOrigin = '100% 100%';
+            terminalWindow.animate([
+              { opacity: 0, transform: 'translateY(18px) scale(0.94)' },
+              { opacity: 1, transform: 'none' }
+            ], { duration: 300, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }).onfinish = () => {
+              terminalWindow.style.transformOrigin = '';
+            };
+          }
+        } else {
+          terminalSlot.appendChild(terminalWindow);
+          terminalSlot.style.minHeight = '';
+          terminalWindow.classList.remove('is-docked');
+          terminalDock.style.right = '';
+          terminalDock.style.bottom = '';
+
+          if (terminalState === 'open' && animateOk()) {
+            terminalWindow.animate([
+              { opacity: 0, transform: 'scale(0.97)' },
+              { opacity: 1, transform: 'none' }
+            ], { duration: 220, easing: 'ease-out' });
+          }
+        }
+
+        syncTerminalChrome();
+        if (inputHadFocus && !terminalWindow.hidden) heroTerminalInput.focus({ preventScroll: true });
+      };
+
+      // Hysteresis (45% / 55%) so it doesn't flicker at the boundary
+      const updateTerminalDocking = () => {
+        if (terminalAnim) return;
+        if (!terminalInDock) {
+          setTerminalDocked(false);
+          return;
+        }
+        const heroBottom = terminalHero.getBoundingClientRect().bottom;
+        const viewportHeight = window.innerHeight;
+        if (!terminalDocked && heroBottom < viewportHeight * 0.45) setTerminalDocked(true);
+        else if (terminalDocked && heroBottom > viewportHeight * 0.55) setTerminalDocked(false);
+      };
+
+      let terminalScrollFrame = null;
+      const queueTerminalDocking = () => {
+        if (terminalScrollFrame) return;
+        terminalScrollFrame = requestAnimationFrame(() => {
+          terminalScrollFrame = null;
+          updateTerminalDocking();
+        });
+      };
+      window.addEventListener('scroll', queueTerminalDocking, { passive: true });
+      window.addEventListener('resize', () => {
+        queueTerminalDocking();
+        placeDock();
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', placeDock);
+      }
+
+      // ---- Open / close / minimize
+      // Only transform + opacity are animated (GPU-composited, no repaint per frame), and any click
+      // mid-animation finishes the current one instantly instead of being ignored.
+      const settleTerminalAnimation = () => {
+        if (terminalAnim) {
+          terminalAnim.onfinish = null;
+          terminalAnim.cancel();
+          terminalAnim = null;
+        }
+        const done = terminalAnimDone;
+        terminalAnimDone = null;
+        if (done) done();
+      };
+
+      const runTerminalAnimation = (keyframes, options, done) => {
+        terminalWindow.style.transformOrigin = '0 0';
+        terminalWindow.style.willChange = 'transform, opacity';
+        terminalAnimDone = () => {
+          terminalWindow.style.transformOrigin = '';
+          terminalWindow.style.willChange = '';
+          done();
+        };
+        terminalAnim = terminalWindow.animate(keyframes, options);
+        terminalAnim.onfinish = () => {
+          terminalAnim = null;
+          const finish = terminalAnimDone;
+          terminalAnimDone = null;
+          if (finish) finish();
+        };
+      };
+
+      const openTerminal = () => {
+        settleTerminalAnimation();
+        if (terminalState === 'open') return;
+        const isFresh = terminalState === 'closed';
+        const from = animateOk() ? terminalAnchor() : null;
+        terminalWindow.hidden = false;
+        terminalState = 'open';
+        terminalInDock = true;
+        placeDock();
+        if (isFresh) bootTerminal();
+
+        const finish = () => {
+          keepTerminalInView();
+          if (terminalFinePointer.matches) heroTerminalInput.focus({ preventScroll: true });
+          updateTerminalDocking();
+        };
+
+        if (!from) {
+          syncTerminalChrome();
+          finish();
+          return;
+        }
+
+        const fromTransform = terminalAnchorTransform();
+        syncTerminalChrome(); // the pill fades out as the window springs out of it
+        // Springs out of the anchor with a small overshoot, then settles
+        runTerminalAnimation([
+          { transform: fromTransform, opacity: 0 },
+          { offset: 0.6, transform: 'translate(0, 0) scale(1.012, 1.018)', opacity: 1 },
+          { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 }
+        ], { duration: 420, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' }, finish);
+
+        // Contents fade in a beat later so the frame lands first
+        terminalWindow.querySelectorAll('.tech-panel-bar, .hero-console').forEach((part, index) => {
+          part.animate([
+            { opacity: 0, transform: 'translateY(4px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+          ], { duration: 220, delay: 120 + (index * 50), easing: 'ease-out', fill: 'backwards' });
+        });
+      };
+
+      // Close ends the session (pill stays, no dot, next open boots fresh); minimize keeps it (green dot, resumes)
+      const shutTerminal = (nextState) => {
+        settleTerminalAnimation();
+        if (terminalState !== 'open') return;
+        const hadFocus = terminalWindow.contains(document.activeElement);
+        const anchor = terminalAnchor();
+        const toTransform = animateOk() ? terminalAnchorTransform() : null;
+
+        // Buttons and pill react immediately; the window catches up
+        terminalState = nextState;
+        syncTerminalChrome();
+
+        const finish = () => {
+          terminalWindow.hidden = true;
+          if (nextState === 'closed') resetTerminalSession();
+          bounce(anchor);
+          if (hadFocus) {
+            const focusTarget = terminalPillWrap.classList.contains('is-visible') ? terminalPill : terminalLaunch;
+            focusTarget.focus({ preventScroll: true });
+          }
+        };
+
+        if (!toTransform) {
+          finish();
+          return;
+        }
+
+        runTerminalAnimation([
+          { transform: 'translate(0, 0) scale(1, 1)', opacity: 1 },
+          { offset: 0.75, opacity: 0.85 },
+          { transform: toTransform, opacity: 0 }
+        ], { duration: 280, easing: 'cubic-bezier(0.4, 0, 0.9, 0.6)' }, finish);
+      };
+
+      // Pill × : quit completely. Ends the session (like the red light) and removes the pill.
+      const quitTerminal = () => {
+        settleTerminalAnimation();
+        const pillHadFocus = terminalPillWrap.contains(document.activeElement);
+        terminalWindow.hidden = true;
+        terminalState = 'closed';
+        terminalInDock = false;
+        terminalDockPos = null;
+        resetTerminalSession();
+        setTerminalDocked(false);
+        syncTerminalChrome();
+        if (pillHadFocus) terminalLaunch.focus({ preventScroll: true });
+      };
+
+      terminalLaunch.addEventListener('click', () => {
+        if (terminalState === 'open') {
+          shutTerminal('minimized');
+        } else {
+          openTerminal();
+        }
+      });
+
+      terminalPill.addEventListener('click', openTerminal);
+      terminalPillClose.addEventListener('click', quitTerminal);
+
+      terminalWindow.querySelector('.light-close').addEventListener('click', () => shutTerminal('closed'));
+      terminalWindow.querySelector('.light-minimize').addEventListener('click', () => shutTerminal('minimized'));
+
+      terminalZoom.addEventListener('click', () => {
+        const isExpanded = !terminalWindow.classList.contains('is-expanded');
+        setTerminalExpanded(isExpanded);
+        // Taller window may now poke past an edge: re-clamp after the height transition
+        setTimeout(() => {
+          placeDock();
+          if (isExpanded) keepTerminalInView();
+        }, 460);
+      });
+
+      terminalWindow.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          shutTerminal('minimized');
+        }
+      });
+
+      // ---- Dragging (mouse, pen and touch via pointer events); only while floating
+      const startTerminalDrag = (event) => {
+        if (!terminalDocked || terminalAnim || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        if (event.target.closest('.tech-light')) return; // the traffic lights stay clickable
+        const handle = event.currentTarget;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const start = clampDockPos(terminalDockPos || defaultDockPos());
+        let moved = false;
+
+        const onMove = (moveEvent) => {
+          const dx = moveEvent.clientX - startX;
+          const dy = moveEvent.clientY - startY;
+          if (!moved) {
+            if (Math.hypot(dx, dy) < 5) return; // small wobble = still a click/tap
+            moved = true;
+            terminalDock.classList.add('is-dragging');
+          }
+          terminalDockPos = clampDockPos({ right: start.right - dx, bottom: start.bottom - dy });
+          placeDock();
+        };
+
+        const onEnd = () => {
+          handle.removeEventListener('pointermove', onMove);
+          handle.removeEventListener('pointerup', onEnd);
+          handle.removeEventListener('pointercancel', onEnd);
+          terminalDock.classList.remove('is-dragging');
+        };
+
+        if (handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
+        handle.addEventListener('pointermove', onMove);
+        handle.addEventListener('pointerup', onEnd);
+        handle.addEventListener('pointercancel', onEnd);
+      };
+
+      terminalBar.addEventListener('pointerdown', startTerminalDrag);
+
+      // Typing a quick command cancels an unfinished boot animation
+      terminalOnBeforeRun = clearTerminalBoot;
+
+      syncTerminalChrome();
+    }
+
+    if (heroTerminalOutput && !heroTerminalOutput.children.length && !select('#hero-terminal-launch')) {
+      appendTerminalSystem(getDefaultTerminalLines(), 'is-welcome');
+    }
     syncTerminalPrompt();
+    updateTerminalSuggestions();
   }
 
   /**

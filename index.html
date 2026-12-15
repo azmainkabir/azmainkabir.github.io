@@ -78,8 +78,13 @@
           data-typed-items="Software Engineer, DevOps Engineer, Software QA Analyst, Researcher"></span></p>
       <p class="hero-summary">I build reliable developer tools, automation pipelines, and AI-assisted software engineering systems.</p>
       <div class="hero-actions">
-        <a href="#portfolio" class="hero-button primary scrollto"><i class="bi bi-terminal"></i> View Work</a>
+        <a href="#portfolio" class="hero-button primary scrollto"><i class="bi bi-grid-1x2"></i> View Work</a>
         <a href="#contact" class="hero-button secondary scrollto"><i class="bi bi-envelope"></i> Contact</a>
+        <button id="hero-terminal-launch" class="hero-button terminal-launch" type="button" title="Explore my portfolio by typing (or tapping) commands" aria-expanded="false" aria-controls="hero-terminal-window">
+          <span class="terminal-launch-glyph" aria-hidden="true">&gt;<b>_</b></span>
+          <span class="terminal-launch-text">Open Terminal</span>
+          <span class="terminal-launch-indicator" aria-hidden="true"></span>
+        </button>
       </div>
       <div class="tech-stack" aria-label="Technical focus areas">
         <span class="tech-chip">Python</span>
@@ -93,20 +98,65 @@
         <a href="https://x.com/Swaran792" target="_blank" rel="noopener noreferrer" class="twitter" aria-label="X"><i class="bxl bx-twitter-x"></i></a>
         <a href="https://github.com/azmainkabir" target="_blank" rel="noopener noreferrer" class="github" aria-label="GitHub"><i class="bxl bx-github"></i></a>
       </div>
-      <div class="hero-tech-panel">
+      <!-- Terminal window: closed until "Open Terminal" is pressed; the three lights are close / minimize / expand.
+           The slot is its home in the hero; once you scroll past the hero it moves into #terminal-dock and floats. -->
+      <div class="hero-terminal-slot">
+      <div id="hero-terminal-window" class="hero-tech-panel" role="region" aria-label="Portfolio terminal" hidden>
         <div class="tech-panel-bar">
-          <span></span>
-          <span></span>
-          <span></span>
+          <div class="tech-panel-lights">
+            <button type="button" class="tech-light light-close" aria-label="Close terminal" title="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8"/></svg></button>
+            <button type="button" class="tech-light light-minimize" aria-label="Minimize terminal" title="Minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.8 6h6.4"/></svg></button>
+            <button type="button" class="tech-light light-zoom" aria-label="Expand terminal" aria-pressed="false" title="Expand"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="zoom-out" d="M3 3h4.4L3 7.4z M9 9H4.6L9 4.6z"/><path class="zoom-in" d="M5.7 5.7H2.3L5.7 2.3z M6.3 6.3h3.4L6.3 9.7z"/></svg></button>
+          </div>
+          <span class="tech-panel-title" aria-hidden="true">azmain — zsh</span>
         </div>
         <form id="hero-terminal" class="hero-console" autocomplete="off">
-          <div id="hero-terminal-output" class="hero-console-output" aria-live="polite"></div>
-          <div class="hero-console-command-line">
-            <span class="hero-console-prompt" aria-hidden="true">azmain$</span>
-            <input id="hero-terminal-input" class="hero-console-input" type="text" spellcheck="false" autocapitalize="none" autocorrect="off" aria-label="Type a portfolio console command" placeholder="help">
+          <!-- The screen: scrollback (command + output, in order) with the live prompt at the bottom, like a real terminal -->
+          <div class="hero-console-screen">
+            <div id="hero-terminal-output" class="hero-console-output" aria-live="polite"></div>
+            <div class="hero-console-command-line">
+              <span class="hero-console-prompt" aria-hidden="true">azmain@website:~$</span>
+              <span class="term-input-wrap">
+                <!-- Ghost autosuggestion (fish-style): the rest of the best match, shown faintly after what you typed -->
+                <span class="term-ghost" aria-hidden="true"><span class="term-ghost-typed"></span><span class="term-ghost-rest"></span></span>
+                <input id="hero-terminal-input" class="hero-console-input" type="text" spellcheck="false" autocapitalize="none" autocorrect="off" aria-label="Type a portfolio console command">
+              </span>
+            </div>
+          </div>
+          <!-- Guidance lives only here, with a fixed height so typing never moves the prompt -->
+          <div class="hero-console-suggest">
+            <div class="term-suggest-head">
+              <span class="term-suggest-label">Quick commands</span>
+              <span class="term-suggest-hint">Enter to run · Tab to complete · ↑ history</span>
+            </div>
+            <div class="hero-console-shortcuts" role="group" aria-label="Quick commands">
+              <button type="button" data-command="cat about"><i class="bi bi-person" aria-hidden="true"></i>About</button>
+              <button type="button" data-command="cat work"><i class="bi bi-briefcase" aria-hidden="true"></i>Experience</button>
+              <button type="button" data-command="cat education"><i class="bi bi-book" aria-hidden="true"></i>Education</button>
+              <button type="button" data-command="cat skills"><i class="bi bi-tools" aria-hidden="true"></i>Skills</button>
+              <button type="button" data-command="cat projects"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Projects</button>
+              <button type="button" data-command="cat contact"><i class="bi bi-envelope" aria-hidden="true"></i>Contact</button>
+              <button type="button" data-command="help"><i class="bi bi-question-circle" aria-hidden="true"></i>Help</button>
+            </div>
           </div>
         </form>
       </div>
+      </div>
+    </div>
+
+    <!-- Floating dock (fixed, bottom-right, draggable by the title bar): holds the open terminal while you're past the hero -->
+    <div id="terminal-dock" class="terminal-dock"></div>
+
+    <!-- Minimized/closed terminal: pinned bottom-right (not draggable). Hover shows a × that quits it completely. -->
+    <div class="terminal-pill-wrap">
+      <button type="button" class="terminal-pill" aria-controls="hero-terminal-window" aria-label="Open terminal" title="Open terminal" tabindex="-1" aria-hidden="true">
+        <span class="terminal-launch-glyph" aria-hidden="true">&gt;<b>_</b></span>
+        <span>Terminal</span>
+        <span class="terminal-pill-dot" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="terminal-pill-close" aria-label="Quit terminal" title="Quit terminal" tabindex="-1" aria-hidden="true">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8"/></svg>
+      </button>
     </div>
   </section><!-- End Hero -->
 
