@@ -2107,14 +2107,73 @@ main > section:nth-of-type(even)::after {
 # Skills
 --------------------------------------------------------------*/
 .skills .progress {
-  height: 60px;
+  height: auto;
   display: block;
+  margin-bottom: 18px;
   background: none;
   border-radius: 0;
+  overflow: visible;
+}
+
+.skills .progress:last-child {
+  margin-bottom: 0;
+}
+
+/* Grouped skills: a heading per category, a short "where I used it" note under each bar */
+.skills .skills-group {
+  margin-bottom: 34px;
+}
+
+.skills .skills-group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(5, 99, 187, 0.12);
+  color: #0c457a;
+  font-family: "Poppins", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.skills .skills-group-title i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0563bb, #00a6a6);
+  color: #ffffff;
+  font-size: 15px;
+}
+
+.skills .skill-note {
+  display: block;
+  margin-top: 6px;
+  color: #6c7a88;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 991px) {
+  .skills .col-lg-6 + .col-lg-6 .skills-group:first-child {
+    margin-top: 4px;
+  }
+}
+
+/* Two-column layout: extra space above the second group in each column
+   (Testing & QA, AI & Research) so it clearly reads as a new section */
+@media (min-width: 992px) {
+  .skills .skills-group + .skills-group {
+    margin-top: 72px;
+  }
 }
 
 .skills .progress .skill {
-  padding: 10px 0;
+  padding: 10px 0 8px;
+  font-size: 14px;
   margin: 0;
   text-transform: uppercase;
   display: block;
@@ -4178,6 +4237,26 @@ body.dark-mode .skills .progress-bar {
 
 body.dark-mode .skills .progress .skill {
   color: #e0e0e0;
+}
+
+body.dark-mode .skills .skills-group-title {
+  border-bottom-color: rgba(128, 216, 255, 0.14);
+  color: #e6f7ff;
+}
+
+/* Dark mode icon tiles: same dark-glass look as the site's other dark buttons, with a single accent colour */
+body.dark-mode .skills .skills-group-title i {
+  border: 1px solid rgba(128, 216, 255, 0.26);
+  background: linear-gradient(145deg, #1d2833, #121921);
+  color: #80d8ff;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.32),
+    0 0 0 3px rgba(128, 216, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.dark-mode .skills .skill-note {
+  color: #9fb0bf;
 }
 
 /*--------------------------------------------------------------
