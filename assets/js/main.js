@@ -2531,8 +2531,8 @@
 
   /**
    * Night sky (dark mode only), tuned to stay light:
-   * - stars are tiny pre-rendered soft sprites; each one brightens and fades very slowly (8–20s)
-   * - idle redraws run at 20–25fps (smooth for the twinkle); full frame rate only while a meteor is flying
+   * - stars are tiny pre-rendered soft sprites; each one brightens and fades very slowly (8-20s)
+   * - idle redraws run at 20-25fps (smooth for the twinkle); full frame rate only while a meteor is flying
    * - nothing runs in light mode, in a background tab, or for a sky that is off screen
    * - nothing is set up until the page has loaded and the browser is idle, so the loading spinner stays smooth
    * Hero: stars, Milky Way haze and a meteor shower, hidden behind the mountain in the photo
@@ -2584,7 +2584,7 @@
         size: 3.5 + (magnitude * 10),
         alpha: 0.3 + (magnitude * 0.7),
         sprite: starSprites[tint < 0.62 ? 0 : (tint < 0.8 ? 1 : (tint < 0.93 ? 2 : 3))],
-        speed: rand(2.2, 4.4), // one blink every ~1.4–2.9s
+        speed: rand(2.2, 4.4), // one blink every ~1.4-2.9s
         phase: rand(0, TAU)
       };
     });
@@ -2870,7 +2870,8 @@
     /* ============ Run only when it can be seen ============ */
     const updateSkies = () => {
       const dark = skyIsDark();
-      const canAnimate = dark && !document.hidden && !skyReduceMotion.matches;
+      // (also stopped while a lightbox covers the page: GLightbox puts .glightbox-open on the body)
+      const canAnimate = dark && !document.hidden && !skyReduceMotion.matches && !document.body.classList.contains('glightbox-open');
       heroSkyCanvas.classList.toggle('is-on', dark);
 
       if (canAnimate && heroInView) {
@@ -2980,5 +2981,125 @@
       mirror: false
     })
   });
+
+  /**
+   * Oversized image guard
+   * Screenshots added without compression (4000px+ PNGs, phone photos) can use hundreds of MB once
+   * decoded, which makes phones (iOS Safari especially) kill and reload the tab. Every image is
+   * checked after it loads; anything bigger than the page can show is redrawn at a safe size in the
+   * background, one at a time, and swapped in so the big original can be released.
+   * Full-screen lightbox images get a higher limit so they stay sharp when zoomed.
+   */
+  (() => {
+    if (!window.URL || !URL.createObjectURL || !('toBlob' in HTMLCanvasElement.prototype)) return;
+
+    const PAGE_LIMIT = { edge: 1600, pixels: 1600 * 1200 };
+    const VIEWER_LIMIT = { edge: 2560, pixels: 2560 * 1600 };
+    const seen = new WeakSet();
+    const cache = new Map();
+    const queue = [];
+    let busy = false;
+    const idle = (callback) => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 1500 });
+      else setTimeout(callback, 120);
+    };
+
+    const fitSize = (width, height, limit) => {
+      const scale = Math.min(1, limit.edge / Math.max(width, height), Math.sqrt(limit.pixels / (width * height)));
+      // Leave images that are only a little over the limit alone; re-encoding them gains nothing.
+      return scale < 0.9 ? { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) } : null;
+    };
+
+    const loadSource = async (img, src) => {
+      const url = new URL(src, location.href);
+      if (url.origin === location.origin || img.crossOrigin) return img;
+      // Cross-origin pixels can only be read through CORS (GitHub raw files allow it); otherwise keep the original.
+      const response = await fetch(url.href, { mode: 'cors', credentials: 'omit' });
+      if (!response.ok || !window.createImageBitmap) throw new Error('unreadable');
+      return createImageBitmap(await response.blob());
+    };
+
+    const redraw = (source, sourceWidth, sourceHeight, size) => {
+      // Halve in steps so text in screenshots stays crisp instead of turning grainy.
+      let canvas = null;
+      let current = source;
+      let width = sourceWidth;
+      let height = sourceHeight;
+      do {
+        width = Math.max(size.width, Math.round(width / 2));
+        height = Math.max(size.height, Math.round(height / 2));
+        const next = document.createElement('canvas');
+        next.width = width;
+        next.height = height;
+        const ctx = next.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(current, 0, 0, width, height);
+        if (canvas) canvas.width = canvas.height = 0;
+        canvas = next;
+        current = next;
+      } while (width > size.width || height > size.height);
+      return canvas;
+    };
+
+    const shrink = (img, src, size, key) => {
+      if (!cache.has(key)) {
+        cache.set(key, (async () => {
+          const source = await loadSource(img, src);
+          const canvas = redraw(source, img.naturalWidth, img.naturalHeight, size);
+          if (source.close) source.close();
+          const type = /\.png([?#]|$)/i.test(src) ? 'image/png' : 'image/jpeg';
+          const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob((result) => (result ? resolve(result) : reject(new Error('encode'))), type, 0.9);
+          });
+          canvas.width = canvas.height = 0;
+          return URL.createObjectURL(blob);
+        })().catch(() => null));
+      }
+      return cache.get(key);
+    };
+
+    const pump = () => {
+      if (busy || !queue.length) return;
+      busy = true;
+      idle(async () => {
+        const job = queue.shift();
+        const url = await shrink(job.img, job.src, job.size, job.key);
+        if (url && job.img.isConnected && (job.img.currentSrc || job.img.src) === job.src) {
+          job.img.dataset.fullSrc = job.src;
+          job.img.removeAttribute('srcset');
+          job.img.src = url;
+        }
+        busy = false;
+        pump();
+      });
+    };
+
+    const check = (img) => {
+      if (seen.has(img)) return;
+      const src = img.currentSrc || img.src;
+      if (!src || /^(data|blob):/i.test(src) || /\.svg([?#]|$)/i.test(src)) return;
+      if (!img.complete || !img.naturalWidth) {
+        img.addEventListener('load', () => check(img), { once: true });
+        return;
+      }
+      seen.add(img);
+      const limit = img.closest('.glightbox-container') ? VIEWER_LIMIT : PAGE_LIMIT;
+      const size = fitSize(img.naturalWidth, img.naturalHeight, limit);
+      if (!size) return;
+      queue.push({ img, src, size, key: `${src}|${size.width}x${size.height}` });
+      pump();
+    };
+
+    const scan = (root) => {
+      if (root.tagName === 'IMG') check(root);
+      else if (root.querySelectorAll) root.querySelectorAll('img').forEach(check);
+    };
+
+    scan(document);
+    new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => mutation.addedNodes.forEach((node) => node.nodeType === 1 && scan(node)));
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  })();
 
 })()

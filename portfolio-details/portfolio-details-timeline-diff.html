@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark-mode">
+<html lang="en" class="dark-mode dusk-mode">
 
 <head>
   <meta charset="utf-8">
@@ -19,11 +19,11 @@
   <link href="../assets/css/style.css" rel="stylesheet">
 </head>
 
-<body class="dark-mode">
+<body class="dark-mode dusk-mode">
   <script>
     (() => {
       let theme = localStorage.getItem("theme");
-      if (!["light", "dusk", "dark"].includes(theme)) theme = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      if (!["light", "dusk", "dark"].includes(theme)) theme = ({ disabled: "light", enabled: "dark" })[localStorage.getItem("dark-mode")] || "dusk";
       [document.documentElement, document.body].forEach((el) => {
         el.classList.toggle("dark-mode", theme !== "light");
         el.classList.toggle("dusk-mode", theme === "dusk");
@@ -39,11 +39,11 @@
             <div class="portfolio-details-slider swiper-container">
               <div class="swiper-wrapper align-items-center">
                 <div class="swiper-slide">
-                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-compare.png" alt="Timeline Diff comparing three camera app builds, with a tooltip showing a 380 millisecond regression in NoiseReduction.apply">
+                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-compare.png" decoding="async" alt="Timeline Diff comparing three camera app builds, with a tooltip showing a 380 millisecond regression in NoiseReduction.apply">
                   <p class="portfolio-slide-caption">Compare mode aligns multiple runs and measures each step against the first selected run.</p>
                 </div>
                 <div class="swiper-slide">
-                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-single.png" alt="Timeline Diff single-run view with two marks measuring 520 milliseconds around NoiseReduction.apply">
+                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-single.png" decoding="async" alt="Timeline Diff single-run view with two marks measuring 520 milliseconds around NoiseReduction.apply">
                   <p class="portfolio-slide-caption">Single-run mode uses draggable marks to measure elapsed time between any two points.</p>
                 </div>
               </div>

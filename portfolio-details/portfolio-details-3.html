@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark-mode">
+<html lang="en" class="dark-mode dusk-mode">
 
 <head>
   <meta charset="utf-8">
@@ -30,12 +30,12 @@
 
 </head>
 
-<body class="dark-mode">
+<body class="dark-mode dusk-mode">
   <script>
     // Same saved theme as the main page: light / dusk / dark (dusk = dark-mode + dusk-mode classes)
     (() => {
       let theme = localStorage.getItem("theme");
-      if (!["light", "dusk", "dark"].includes(theme)) theme = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      if (!["light", "dusk", "dark"].includes(theme)) theme = ({ disabled: "light", enabled: "dark" })[localStorage.getItem("dark-mode")] || "dusk";
       [document.documentElement, document.body].forEach((el) => {
         el.classList.toggle("dark-mode", theme !== "light");
         el.classList.toggle("dusk-mode", theme === "dusk");

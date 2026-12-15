@@ -2728,6 +2728,30 @@ body:not(.dark-mode) .resume .resume-zip:not(.is-grabbed):not(:has(.resume-zip-h
   }
 }
 
+/*
+ * While a lightbox (project details or a full-screen picture) is open it covers the whole page (fully on
+ * phones, 92% on larger screens), so the page underneath is not drawn and its animations rest. Otherwise
+ * pinch-zooming the lightbox on a phone makes the browser redraw the whole animated page at the zoomed size
+ * too, which can use up the tab's memory (iPhones then reload the page).
+ */
+body.glightbox-open #hero,
+body.glightbox-open main,
+body.glightbox-open #footer,
+body.glightbox-open .page-sky {
+  visibility: hidden;
+}
+
+body.glightbox-open #hero *,
+body.glightbox-open #hero *::before,
+body.glightbox-open #hero *::after,
+body.glightbox-open #hero::before,
+body.glightbox-open #hero::after,
+body.glightbox-open main *,
+body.glightbox-open main *::before,
+body.glightbox-open main *::after {
+  animation-play-state: paused !important;
+}
+
 /*--------------------------------------------------------------
 # Portfolio
 --------------------------------------------------------------*/
