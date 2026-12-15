@@ -1240,6 +1240,199 @@
   }
 
   /**
+   * Career journey stepper: starts empty and builds one checkpoint per press
+   */
+  const careerJourney = select('#career-journey');
+  if (careerJourney) {
+    const careerTrack = careerJourney.querySelector('.career-track');
+    const careerTrackWrap = careerJourney.querySelector('.career-track-wrap');
+    const careerStops = Array.from(careerJourney.querySelectorAll('.career-stop'));
+    const careerNext = careerJourney.querySelector('.career-next');
+    const careerNextText = careerNext.querySelector('.career-next-text');
+    const careerNextIcon = careerNext.querySelector('i');
+    const careerReset = careerJourney.querySelector('.career-reset');
+    const careerDetail = careerJourney.querySelector('.career-detail');
+    const careerDetailCount = careerDetail.querySelector('.career-detail-count');
+    const careerDetailMeta = careerDetail.querySelector('.career-detail-meta');
+    const careerDetailTitle = careerDetail.querySelector('.career-detail-title');
+    const careerDetailSr = careerDetail.querySelector('.career-detail-sr');
+    const careerDetailGhost = careerDetail.querySelector('.career-detail-ghost');
+    const careerDetailTyped = careerDetail.querySelector('.career-detail-typed');
+    const careerReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const lastCareerStop = careerStops.length - 1;
+    const careerDrawMs = 600;
+    let careerRevealed = -1;
+    let careerActive = -1;
+    let careerTypingTimer = null;
+    let careerDrawTimer = null;
+
+    careerTrack.style.setProperty('--career-count', careerStops.length);
+
+    // The spark is positioned in px, so it needs the track's current width
+    const syncCareerTrackWidth = () => {
+      careerTrack.style.setProperty('--career-track-width', `${careerTrack.clientWidth}px`);
+    };
+    syncCareerTrackWidth();
+    window.addEventListener('resize', syncCareerTrackWidth);
+
+    // Scroll only the track sideways (never the page) so the active stop is centred on small screens
+    const centerCareerStop = (index) => {
+      const stop = careerStops[index];
+      const target = careerTrack.offsetLeft + stop.offsetLeft + (stop.offsetWidth / 2) - (careerTrackWrap.clientWidth / 2);
+      careerTrackWrap.scrollTo({
+        left: Math.max(target, 0),
+        behavior: careerReduceMotion.matches ? 'auto' : 'smooth'
+      });
+    };
+
+    // After the stage opens or changes, scroll the page just enough to keep the whole block on screen.
+    // If the block is taller than the screen, its top (heading + buttons) wins.
+    let careerScrollTimer = null;
+    const keepCareerInView = (waitMs) => {
+      clearTimeout(careerScrollTimer);
+      careerScrollTimer = setTimeout(() => {
+        const rect = careerJourney.getBoundingClientRect();
+        const margin = 16;
+        let delta = 0;
+        if (rect.bottom > window.innerHeight - margin) {
+          delta = rect.bottom - (window.innerHeight - margin);
+        }
+        if (rect.top - delta < margin) {
+          delta = rect.top - margin;
+        }
+        if (Math.abs(delta) > 1) {
+          window.scrollBy({ top: delta, behavior: careerReduceMotion.matches ? 'auto' : 'smooth' });
+        }
+      }, careerReduceMotion.matches ? 0 : waitMs);
+    };
+
+    const typeCareerDetail = (text, delayMs) => {
+      clearTimeout(careerTypingTimer);
+      careerDetailSr.textContent = text;
+      careerDetailGhost.textContent = text;
+
+      if (careerReduceMotion.matches) {
+        careerDetailTyped.textContent = text;
+        careerDetailTyped.classList.remove('is-typing');
+        return;
+      }
+
+      let typedLength = 0;
+      careerDetailTyped.textContent = '';
+      careerDetailTyped.classList.add('is-typing');
+      const typeNext = () => {
+        typedLength = Math.min(typedLength + 2, text.length);
+        careerDetailTyped.textContent = text.slice(0, typedLength);
+        if (typedLength < text.length) {
+          careerTypingTimer = setTimeout(typeNext, 18);
+        } else {
+          careerDetailTyped.classList.remove('is-typing');
+        }
+      };
+      careerTypingTimer = setTimeout(typeNext, delayMs);
+    };
+
+    const renderCareerControls = () => {
+      const isStarted = careerRevealed >= 0;
+      const isAtEnd = careerActive === lastCareerStop;
+      careerNextText.textContent = !isStarted ? 'Begin' : (isAtEnd ? 'Restart' : 'Next milestone');
+      careerNextIcon.className = !isStarted ? 'bi bi-play-fill' : (isAtEnd ? 'bi bi-arrow-counterclockwise' : 'bi bi-arrow-right');
+      careerReset.hidden = !isStarted || isAtEnd;
+    };
+
+    const renderCareer = (detailDelayMs = 0) => {
+      careerJourney.classList.toggle('is-started', careerRevealed >= 0);
+      careerTrack.style.setProperty('--career-progress', Math.max(careerRevealed, 0));
+      careerStops.forEach((stop, index) => {
+        const node = stop.querySelector('.career-node');
+        stop.classList.toggle('is-revealed', index <= careerRevealed);
+        stop.classList.toggle('is-active', index === careerActive);
+        if (index === careerActive) {
+          node.setAttribute('aria-current', 'step');
+        } else {
+          node.removeAttribute('aria-current');
+        }
+      });
+      renderCareerControls();
+
+      if (careerActive < 0) return;
+      const stop = careerStops[careerActive];
+      careerDetailCount.textContent = `${careerActive + 1} / ${careerStops.length}`;
+      careerDetailMeta.textContent = `${stop.dataset.date} · ${stop.dataset.place}`;
+      careerDetailTitle.textContent = `${stop.querySelector('.career-role').textContent} · ${stop.querySelector('.career-org').textContent}`;
+      careerDetail.classList.remove('is-changing');
+      void careerDetail.offsetWidth;
+      careerDetail.classList.add('is-changing');
+      typeCareerDetail(stop.dataset.detail, detailDelayMs);
+    };
+
+    const goToCareerStop = (index) => {
+      const target = Math.min(Math.max(index, 0), lastCareerStop);
+      const isNewStop = target > careerRevealed;
+      const reduce = careerReduceMotion.matches;
+      // First stop waits for the stage to open; later stops wait for the line to reach them
+      const enterDelayMs = reduce || !isNewStop ? 0 : (target === 0 ? 350 : careerDrawMs - 150);
+
+      if (isNewStop) {
+        syncCareerTrackWidth();
+        const stop = careerStops[target];
+        stop.style.setProperty('--career-enter-delay', `${enterDelayMs}ms`);
+        stop.classList.add('is-entering');
+        setTimeout(() => stop.classList.remove('is-entering'), enterDelayMs + 900);
+
+        if (target > 0 && !reduce) {
+          clearTimeout(careerDrawTimer);
+          careerTrack.classList.add('is-drawing');
+          careerDrawTimer = setTimeout(() => careerTrack.classList.remove('is-drawing'), careerDrawMs + 50);
+        }
+      }
+
+      const isOpening = careerRevealed < 0;
+      careerActive = target;
+      careerRevealed = Math.max(careerRevealed, target);
+      renderCareer(enterDelayMs);
+      centerCareerStop(careerActive);
+      // Wait for the stage's open animation on the first press; later steps only need a moment
+      keepCareerInView(isOpening ? 650 : 80);
+    };
+
+    const resetCareer = () => {
+      clearTimeout(careerTypingTimer);
+      careerRevealed = -1;
+      careerActive = -1;
+      careerStops.forEach((stop) => stop.classList.remove('is-entering'));
+      renderCareer();
+      careerTrackWrap.scrollTo({ left: 0 });
+    };
+
+    careerNext.addEventListener('click', () => {
+      if (careerActive === lastCareerStop) {
+        resetCareer();
+      } else {
+        goToCareerStop(careerActive + 1);
+      }
+    });
+
+    careerReset.addEventListener('click', () => {
+      resetCareer();
+      careerNext.focus();
+    });
+
+    careerStops.forEach((stop, index) => {
+      stop.querySelector('.career-node').addEventListener('click', () => goToCareerStop(index));
+    });
+
+    careerTrack.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      goToCareerStop(careerActive + (event.key === 'ArrowRight' ? 1 : -1));
+      careerStops[careerActive].querySelector('.career-node').focus();
+    });
+
+    renderCareer();
+  }
+
+  /**
    * Testimonials slider
    */
   new Swiper('.testimonials-slider', {

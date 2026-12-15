@@ -142,6 +142,114 @@
           </div>
         </div>
 
+        <!-- Journey (education + work): horizontal stepper, revealed one checkpoint at a time -->
+        <div id="career-journey" class="career-journey" data-aos="fade-up" data-aos-delay="100">
+          <div class="career-head">
+            <div>
+              <h3 class="career-heading">Career Journey</h3>
+              <p class="career-sub">Key milestones from undergraduate studies in Dhaka to software engineering research in Canada.</p>
+            </div>
+            <div class="career-controls">
+              <button type="button" class="career-btn career-reset" aria-label="Back to the first milestone" title="Back to start" hidden>
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="career-btn career-next" aria-controls="career-track">
+                <span class="career-next-text">Begin</span>
+                <i class="bi bi-play-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stage stays collapsed until "Start the journey" is pressed -->
+          <div class="career-stage">
+          <div class="career-stage-inner">
+          <div class="career-track-wrap">
+            <ol id="career-track" class="career-track" aria-label="Education and work milestones">
+              <li class="career-stop" data-date="Jan 2018 – Jan 2022" data-place="Dhaka, Bangladesh"
+                  data-detail="Final-two-year CGPA 3.91/4.00, three-time VC's List, and a TENCON 2021 paper on Alzheimer's detection from brain MRI scans.">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bx bx-book-open" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2018</span>
+                    <span class="career-role">BSc in CSE</span>
+                    <span class="career-org">BRAC University</span>
+                  </span>
+                </button>
+              </li>
+              <li class="career-stop" data-date="Mar 2021 – May 2023" data-place="Oslo, Norway (Remote)"
+                  data-detail="Software QA Analyst, promoted to Interim QA Team Lead: ran Jira defect triage and automated QA workflows for a video conferencing and file management product.">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bi bi-bug" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2021</span>
+                    <span class="career-role">Software QA Analyst</span>
+                    <span class="career-org">MASTER WiZR</span>
+                  </span>
+                </button>
+              </li>
+              <li class="career-stop" data-date="Sep 2022 – Aug 2024" data-place="Winnipeg, Manitoba, Canada"
+                  data-detail="Thesis-based MSc as a Graduate Research Fellow (UMGF), CGPA 4.20/4.50. Research on LLMs for software engineering, including ZS4C (TOSEM 2024).">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bi bi-award" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2022</span>
+                    <span class="career-role">MSc in Computer Science</span>
+                    <span class="career-org">University of Manitoba</span>
+                  </span>
+                </button>
+              </li>
+              <li class="career-stop" data-date="May 2023 – Oct 2024" data-place="Kingston, Ontario, Canada"
+                  data-detail="Prototyped AI-driven software engineering tools (FMware), building Flask REST APIs, React/TypeScript frontends, and Playwright test automation.">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bi bi-lightbulb" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2023</span>
+                    <span class="career-role">Support Researcher, Intern</span>
+                    <span class="career-org">Huawei Canada</span>
+                  </span>
+                </button>
+              </li>
+              <li class="career-stop" data-date="Oct 2024 – Jan 2026" data-place="Kingston, Ontario, Canada"
+                  data-detail="Built Grafana performance tools (React, TypeScript), a real-time CI/CD log pipeline, and a GPU-accelerated RAG backend. Won the Excellent Technical Demo Award.">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bi bi-cpu" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2024</span>
+                    <span class="career-role">Support Engineer, Software Dev</span>
+                    <span class="career-org">Huawei Canada</span>
+                  </span>
+                </button>
+              </li>
+              <li class="career-stop" data-date="May 2026 – Present" data-place="Kingston, Ontario, Canada"
+                  data-detail="Building Python research infrastructure to mine repositories, pull requests and CI/CD data, studying AI-assisted software development.">
+                <button type="button" class="career-node">
+                  <span class="career-dot"><i class="bi bi-journal-code" aria-hidden="true"></i></span>
+                  <span class="career-label">
+                    <span class="career-date">2026 · Now</span>
+                    <span class="career-role">Research Assistant</span>
+                    <span class="career-org">Queen's University</span>
+                  </span>
+                </button>
+              </li>
+            </ol>
+          </div>
+
+          <div class="career-detail" aria-live="polite">
+            <span class="career-detail-count"></span>
+            <div>
+              <p class="career-detail-meta"></p>
+              <p class="career-detail-title"></p>
+              <p class="career-detail-text">
+                <span class="visually-hidden career-detail-sr"></span>
+                <span class="career-detail-ghost" aria-hidden="true"></span>
+                <span class="career-detail-typed" aria-hidden="true"></span>
+              </p>
+            </div>
+          </div>
+          </div>
+          </div>
+        </div>
+
       </div>
     </section><!-- End About Section -->
 
