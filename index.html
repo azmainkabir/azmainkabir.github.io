@@ -1247,12 +1247,15 @@
             <div class="award-from-row">
               <p class="award-from"><strong>Huawei Canada</strong> <span>APRI</span></p>
               <span class="award-seal" aria-hidden="true">
-                <svg viewBox="0 0 100 100" focusable="false">
-                  <defs><path id="awardSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                <svg class="seal-face" viewBox="0 0 100 100" focusable="false">
                   <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
                   <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
-                  <text class="seal-ring-text"><textPath href="#awardSealRing" textLength="208" lengthAdjust="spacing">HUAWEI CANADA &#183; INNOVATION AWARD &#183;</textPath></text>
                   <text class="seal-year" x="50" y="56" text-anchor="middle">2025</text>
+                </svg>
+                <!-- the ring turns as a whole element, which every browser (Safari too) spins about its centre -->
+                <svg class="seal-ring" viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="awardSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <text class="seal-ring-text"><textPath href="#awardSealRing" data-fit="208">HUAWEI CANADA &#183; INNOVATION AWARD &#183;</textPath></text>
                 </svg>
               </span>
             </div>
@@ -1268,12 +1271,15 @@
             <div class="award-from-row">
               <p class="award-from"><strong>University of Manitoba</strong></p>
               <span class="award-seal" aria-hidden="true">
-                <svg viewBox="0 0 100 100" focusable="false">
-                  <defs><path id="umgfSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                <svg class="seal-face" viewBox="0 0 100 100" focusable="false">
                   <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
                   <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
-                  <text class="seal-ring-text"><textPath href="#umgfSealRing" textLength="208" lengthAdjust="spacing">UNIVERSITY OF MANITOBA &#183; FELLOWSHIP &#183;</textPath></text>
                   <text class="seal-year is-range" x="50" y="55" text-anchor="middle">2022&ndash;24</text>
+                </svg>
+                <!-- the ring turns as a whole element, which every browser (Safari too) spins about its centre -->
+                <svg class="seal-ring" viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="umgfSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <text class="seal-ring-text"><textPath href="#umgfSealRing" data-fit="208">UNIVERSITY OF MANITOBA &#183; FELLOWSHIP &#183;</textPath></text>
                 </svg>
               </span>
             </div>
@@ -1289,12 +1295,15 @@
             <div class="award-from-row">
               <p class="award-from"><strong>BRAC University</strong> <span>CSE</span></p>
               <span class="award-seal" aria-hidden="true">
-                <svg viewBox="0 0 100 100" focusable="false">
-                  <defs><path id="bracSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                <svg class="seal-face" viewBox="0 0 100 100" focusable="false">
                   <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
                   <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
-                  <text class="seal-ring-text"><textPath href="#bracSealRing" textLength="208" lengthAdjust="spacing">BRAC UNIVERSITY &#183; ACADEMIC HONOURS &#183;</textPath></text>
                   <text class="seal-year" x="50" y="56" text-anchor="middle">4.00</text>
+                </svg>
+                <!-- the ring turns as a whole element, which every browser (Safari too) spins about its centre -->
+                <svg class="seal-ring" viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="bracSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <text class="seal-ring-text"><textPath href="#bracSealRing" data-fit="208">BRAC UNIVERSITY &#183; ACADEMIC HONOURS &#183;</textPath></text>
                 </svg>
               </span>
             </div>
@@ -1375,7 +1384,6 @@
 
             <form id="contact-form" action="https://formsubmit.co/" method="POST" class="postcard" data-formsubmit-endpoint="" novalidate>
               <input type="hidden" name="_template" value="box">
-              <input type="hidden" name="_captcha" value="true">
               <input type="text" name="_honey" class="contact-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
 
               <!-- Right side of the card: stamp, postmark and the "address" lines -->
@@ -1386,7 +1394,7 @@
                       <defs><path id="postmarkRing" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"></path></defs>
                       <circle cx="60" cy="60" r="54"></circle>
                       <circle cx="60" cy="60" r="31"></circle>
-                      <text class="postmark-ring"><textPath href="#postmarkRing" textLength="252" lengthAdjust="spacing">KINGSTON &#183; ONTARIO &#183; CANADA &#183;</textPath></text>
+                      <text class="postmark-ring"><textPath href="#postmarkRing" data-fit="252">KINGSTON &#183; ONTARIO &#183; CANADA &#183;</textPath></text>
                       <text class="postmark-date" x="60" y="57" text-anchor="middle"></text>
                       <text class="postmark-year" x="60" y="72" text-anchor="middle"></text>
                     </svg>
@@ -1444,6 +1452,14 @@
             </div>
 
           </div>
+
+          <!-- Shown once the postcard has gone -->
+          <div class="postcard-sent" role="status" aria-live="polite" hidden>
+            <span class="postcard-sent-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+            <h3>Postcard sent!</h3>
+            <p class="postcard-sent-text">Thanks for writing. I'll reply by email soon.</p>
+            <button type="button" class="postcard-again">Write another</button>
+          </div>
         </div>
 
         <div class="info contact-details">
@@ -1466,8 +1482,10 @@
             let warningTimeout = null;
 
             const encodedRecipient = ["a2FiaXJzd2FyYW43OTI=", "Z21haWwuY29t"];
-            const formSubmitEndpoint = form.dataset.formsubmitEndpoint.trim();
-            form.action = `https://formsubmit.co/${formSubmitEndpoint || encodedRecipient.map(atob).join("@")}`;
+            const formSubmitEndpoint = form.dataset.formsubmitEndpoint.trim() || encodedRecipient.map(atob).join("@");
+            form.action = `https://formsubmit.co/${formSubmitEndpoint}`;
+            // Sent in the background (FormSubmit's AJAX endpoint), so the visitor never leaves the page
+            const ajaxEndpoint = `https://formsubmit.co/ajax/${formSubmitEndpoint}`;
 
             // Character count, with a short warning when the limit is hit
             const updateCount = () => {
@@ -1547,14 +1565,57 @@
             const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             let sending = false;
 
+            const sendButton = form.querySelector(".send-button");
+            const sentNote = scene.querySelector(".postcard-sent");
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
             const resetScene = () => {
               sending = false;
-              scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-flying");
-              form.querySelector(".send-button").disabled = false;
+              scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-flying", "is-sent");
+              sentNote.hidden = true;
+              sendButton.disabled = false;
               status.textContent = "";
+              status.classList.remove("is-error");
             };
 
-            form.addEventListener("submit", (e) => {
+            const showError = (message) => {
+              resetScene();
+              status.textContent = message;
+              status.classList.add("is-error");
+            };
+
+            // The message itself: posted as JSON, with a time limit so a slow network cannot hang the card
+            const sendMessage = async () => {
+              const controller = "AbortController" in window ? new AbortController() : null;
+              const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
+              try {
+                const response = await fetch(ajaxEndpoint, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Accept: "application/json" },
+                  body: JSON.stringify({
+                    Name: fields[0].value,
+                    Email: fields[1].value,
+                    _replyto: fields[1].value,
+                    _subject: fields[2].value,
+                    Message: fields[3].value,
+                    _template: "box",
+                    _honey: ""
+                  }),
+                  signal: controller ? controller.signal : undefined
+                });
+                const data = await response.json().catch(() => ({}));
+                const ok = response.ok && String(data.success) === "true";
+                if (!ok) console.warn("Contact form:", data.message || response.status);
+                return ok;
+              } catch (error) {
+                console.warn("Contact form:", error);
+                return false;
+              } finally {
+                if (timer) clearTimeout(timer);
+              }
+            };
+
+            form.addEventListener("submit", async (e) => {
               e.preventDefault();
               if (sending) return;
               const honeypot = form.querySelector("input[name='_honey']");
@@ -1571,46 +1632,67 @@
               }
               status.classList.remove("is-error");
               sending = true;
-              form.querySelector(".send-button").disabled = true;
+              sendButton.disabled = true;
               status.textContent = "Sending your postcard…";
+              const request = sendMessage();
 
-              if (reduceMotion.matches) {
-                HTMLFormElement.prototype.submit.call(form);
-                return;
+              if (!reduceMotion.matches) {
+                // Fit the card into the envelope: the scale and the move are measured from the real layout
+                const cardRect = form.getBoundingClientRect();
+                const stage = scene.querySelector(".postcard-stage");
+                const stageRect = stage.getBoundingClientRect();
+                const envWidth = Math.min(440, stageRect.width * 0.84);
+                const envHeight = envWidth / 1.55;
+                const envTop = Math.max((stageRect.height - envHeight) / 2 + 30, 0);
+                stage.style.setProperty("--env-w", `${envWidth}px`);
+                stage.style.setProperty("--env-h", `${envHeight}px`);
+                stage.style.setProperty("--env-top", `${envTop}px`);
+                const envRect = {
+                  left: stageRect.left + (stageRect.width - envWidth) / 2,
+                  top: stageRect.top + envTop,
+                  width: envWidth,
+                  height: envHeight,
+                  bottom: stageRect.top + envTop + envHeight
+                };
+                const scale = Math.min((envRect.width * 0.9) / cardRect.width, (envRect.height * 0.86) / cardRect.height);
+                const dx = (envRect.left + envRect.width / 2) - (cardRect.left + cardRect.width / 2);
+                const above = (envRect.top - (cardRect.height * scale * 0.55)) + (cardRect.height * scale / 2);
+                const inside = (envRect.bottom - (envRect.height * 0.07)) - (cardRect.height * scale / 2);
+                const centerY = cardRect.top + cardRect.height / 2;
+                scene.style.setProperty("--tuck-x", `${dx}px`);
+                scene.style.setProperty("--tuck-above", `${above - centerY}px`);
+                scene.style.setProperty("--tuck-inside", `${inside - centerY}px`);
+                scene.style.setProperty("--tuck-scale", scale.toFixed(4));
+
+                scene.classList.add("is-sending");
+                await wait(650);
+                scene.classList.add("is-tucking");
+                await wait(650);
+                scene.classList.add("is-sealed");
+                await wait(650);
               }
 
-              // Fit the card into the envelope: the scale and the move are measured from the real layout
-              const cardRect = form.getBoundingClientRect();
-              const stage = scene.querySelector(".postcard-stage");
-              const stageRect = stage.getBoundingClientRect();
-              const envWidth = Math.min(440, stageRect.width * 0.84);
-              const envHeight = envWidth / 1.55;
-              const envTop = Math.max((stageRect.height - envHeight) / 2 + 30, 0);
-              stage.style.setProperty("--env-w", `${envWidth}px`);
-              stage.style.setProperty("--env-h", `${envHeight}px`);
-              stage.style.setProperty("--env-top", `${envTop}px`);
-              const envRect = {
-                left: stageRect.left + (stageRect.width - envWidth) / 2,
-                top: stageRect.top + envTop,
-                width: envWidth,
-                height: envHeight,
-                bottom: stageRect.top + envTop + envHeight
-              };
-              const scale = Math.min((envRect.width * 0.9) / cardRect.width, (envRect.height * 0.86) / cardRect.height);
-              const dx = (envRect.left + envRect.width / 2) - (cardRect.left + cardRect.width / 2);
-              const above = (envRect.top - (cardRect.height * scale * 0.55)) + (cardRect.height * scale / 2);
-              const inside = (envRect.bottom - (envRect.height * 0.07)) - (cardRect.height * scale / 2);
-              const centerY = cardRect.top + cardRect.height / 2;
-              scene.style.setProperty("--tuck-x", `${dx}px`);
-              scene.style.setProperty("--tuck-above", `${above - centerY}px`);
-              scene.style.setProperty("--tuck-inside", `${inside - centerY}px`);
-              scene.style.setProperty("--tuck-scale", scale.toFixed(4));
+              // the sealed envelope waits here until the message has really gone
+              const sent = await request;
+              if (!sent) {
+                showError("The postcard couldn't be sent just now. Please try again in a moment, or message me on LinkedIn.");
+                return;
+              }
+              if (!reduceMotion.matches) {
+                scene.classList.add("is-flying");
+                await wait(550);
+              }
+              form.reset();
+              updateCount();
+              status.textContent = "";
+              scene.classList.add("is-sent");
+              sentNote.hidden = false;
+              sentNote.querySelector(".postcard-again").focus({ preventScroll: true });
+            });
 
-              scene.classList.add("is-sending");
-              setTimeout(() => scene.classList.add("is-tucking"), 650);
-              setTimeout(() => scene.classList.add("is-sealed"), 1300);
-              setTimeout(() => scene.classList.add("is-flying"), 1950);
-              setTimeout(() => HTMLFormElement.prototype.submit.call(form), 2500);
+            sentNote.querySelector(".postcard-again").addEventListener("click", () => {
+              resetScene();
+              fields[0].focus({ preventScroll: true });
             });
 
             fields.forEach((field) => field.addEventListener("input", () => {
@@ -1618,8 +1700,6 @@
               if (status.classList.contains("is-error")) { status.textContent = ""; status.classList.remove("is-error"); }
             }));
 
-            // Coming back to the page (back button) shows the card again, ready to write
-            window.addEventListener("pageshow", (event) => { if (event.persisted) resetScene(); });
           })();
         </script>
 

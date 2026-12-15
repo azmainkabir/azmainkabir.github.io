@@ -3688,6 +3688,7 @@ body.dusk-mode .testimonials .award-ribbon {
 }
 
 .testimonials .award-seal {
+  position: relative;
   flex: 0 0 auto;
   width: 82px;
   height: 82px;
@@ -3696,9 +3697,19 @@ body.dusk-mode .testimonials .award-ribbon {
 }
 
 .testimonials .award-seal svg {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* the ring of words spins as its own element, about the seal's centre */
+.testimonials .award-seal .seal-ring {
+  transform-origin: 50% 50%;
+  animation: sealSpin 48s linear infinite;
+  will-change: transform;
 }
 
 .testimonials .award-seal .seal-outer {
@@ -3720,9 +3731,6 @@ body.dusk-mode .testimonials .award-ribbon {
   font-family: "Poppins", sans-serif;
   font-size: 8.4px;
   font-weight: 700;
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: sealSpin 48s linear infinite;
 }
 
 .testimonials .award-seal .seal-year {
@@ -4643,6 +4651,80 @@ body.dusk-mode .contact {
   transform: translate(70px, -90px) rotate(-8deg) scale(0.7);
 }
 
+/* 5. once it has gone: a short thank-you where the card was */
+.contact .postcard-scene.is-sent .postcard-stage {
+  visibility: hidden;
+}
+
+.contact .postcard-sent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--pc-ink);
+  animation: postcardSentIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.contact .postcard-sent[hidden] {
+  display: none;
+}
+
+.contact .postcard-sent-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--pc-button);
+  box-shadow: var(--pc-button-shadow);
+  color: var(--pc-button-ink);
+  font-size: 32px;
+}
+
+.contact .postcard-sent h3 {
+  margin: 0;
+  color: var(--pc-ink);
+  font-family: "Raleway", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.contact .postcard-sent-text {
+  margin: 0;
+  color: var(--pc-muted);
+  font-size: 16px;
+}
+
+.contact .postcard-again {
+  margin-top: 8px;
+  padding: 8px 20px;
+  border: 1px solid var(--pc-line-focus);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pc-accent);
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.contact .postcard-again:hover,
+.contact .postcard-again:focus-visible {
+  background: var(--pc-line);
+  outline: none;
+}
+
+@keyframes postcardSentIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Under the card: one clear way to reach out on LinkedIn instead */
 .contact .contact-details {
   margin-top: 30px;
@@ -4718,13 +4800,16 @@ body.dusk-mode .contact {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .contact .postcard-sent {
+    animation: none;
+  }
   .testimonials .review-card,
   .testimonials .review-card > *,
   .contact .postcard,
   .contact .postcard-stage {
     transition: none !important;
   }
-  .testimonials .award-seal .seal-ring-text,
+  .testimonials .award-seal .seal-ring,
   /* each certificate that comes to the top of the deck gets the sheen */
 .testimonials .award-deck.aos-animate .award-card[data-pos="0"]::after {
     animation: none !important;

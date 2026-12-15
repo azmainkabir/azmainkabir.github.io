@@ -1661,6 +1661,7 @@
     let previousRootOverflowAnchor = '';
     let previousBodyOverflowAnchor = '';
     let previousRootScrollBehavior = '';
+    let previousRootOverscroll = '';
 
     const clampResumeProgress = (value) => Math.min(Math.max(value, 0), 1);
 
@@ -1765,6 +1766,8 @@
       return Math.min(Math.max(scrollTop, 0), maxPageScroll);
     }
 
+    const blockResumeWheel = (event) => { if (event.cancelable) event.preventDefault(); };
+
     const disableResumeScrollAnchoring = () => {
       previousRootOverflowAnchor = document.documentElement.style.overflowAnchor;
       previousBodyOverflowAnchor = document.body.style.overflowAnchor;
@@ -1773,12 +1776,20 @@
       document.body.style.overflowAnchor = 'none';
       // The page scrolls smoothly elsewhere; while dragging it must follow the zipper at once, not glide behind it
       document.documentElement.style.scrollBehavior = 'auto';
+      // and no browser gesture may take over mid-drag: pull to refresh, swipe back, the bounce at an end
+      previousRootOverscroll = document.documentElement.style.overscrollBehavior;
+      document.documentElement.style.overscrollBehavior = 'none';
+      // a two-finger scroll (touchpad) or the wheel while holding would fight the drag's own scrolling; listened
+      // to only during the drag, so normal scrolling elsewhere is never held up
+      window.addEventListener('wheel', blockResumeWheel, { passive: false });
     }
 
     const restoreResumeScrollAnchoring = () => {
       document.documentElement.style.overflowAnchor = previousRootOverflowAnchor;
       document.body.style.overflowAnchor = previousBodyOverflowAnchor;
       document.documentElement.style.scrollBehavior = previousRootScrollBehavior;
+      document.documentElement.style.overscrollBehavior = previousRootOverscroll;
+      window.removeEventListener('wheel', blockResumeWheel, { passive: false });
     }
 
     /*
@@ -1890,8 +1901,8 @@
       const defs = svgEl('defs', {});
       const fade = svgEl('linearGradient', { id: 'resumeZipFade', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: 1 });
       fade.append(svgEl('stop', { offset: '0', 'stop-color': '#fff' }), svgEl('stop', { offset: '1', 'stop-color': '#000' }));
-      const mask = svgEl('mask', { id: 'resumeZipChainMask', maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: 0, y: 0, width, height });
-      const maskFill = svgEl('rect', { x: 0, y: 0, width, height, fill: 'url(#resumeZipFade)' });
+      const mask = svgEl('mask', { id: 'resumeZipChainMask', maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: half - 16, y: 0, width: 32, height });
+      const maskFill = svgEl('rect', { x: half - 16, y: 0, width: 32, height, fill: 'url(#resumeZipFade)' });
       mask.append(maskFill);
       defs.append(fade, mask);
       svg.append(defs);
@@ -2051,7 +2062,10 @@
       resumeContent.style.setProperty('--resume-drag-layout-height', `${expandedHeight}px`);
       resumeContent.style.setProperty('--resume-drag-clip-bottom', `${hiddenBelow}px`);
       resumeZip.style.setProperty('--zip-shift', `${hiddenBelow}px`);
-      setZipChainLength(isDraggingResume ? hiddenBelow + ZIP_BELOW : ZIP_BELOW);
+      // While held, the chain runs on down, but never further than the bottom of the screen: drawn longer it
+      // would only be off screen, and a chain thousands of pixels tall (with its shadow and fade) is heavy
+      // enough to make phones stutter, or even reload the page
+      setZipChainLength(isDraggingResume ? Math.min(hiddenBelow, window.innerHeight) + ZIP_BELOW : ZIP_BELOW);
 
       resumeContent.classList.toggle('resume-collapsed', resumeProgress <= 0.001);
       resumeContent.classList.toggle('resume-expanded', isOpen);
@@ -2106,8 +2120,9 @@
      */
     const RESUME_EDGE_ZONE = () => Math.min(Math.max(window.innerHeight * 0.08, 36), 72);
     const RESUME_TRAVEL = () => Math.min(Math.max(window.innerHeight * 0.32, 170), 300); // px from closed to open
-    const RESUME_MIN_ROOM = () => window.innerHeight * 0.12; // so a pull from right by an edge is never twitchy
-    const RESUME_EDGE_SPEED = 1.1;       // share of the resume opened (or closed) per second while held at an edge
+    const RESUME_MIN_ROOM = () => Math.max(window.innerHeight * 0.22, 120); // a pull from right by an edge is never twitchy
+    const RESUME_EDGE_SPEED = 0.7;       // share of the resume opened (or closed) per second while held at an edge
+    const RESUME_EDGE_RAMP = 0.45;       // seconds for that to build up from nothing, so the edge never lurches
     const RESUME_SNAP = 0.05;            // let go this close to open or closed and it finishes the job
     let resumeStartProgress = 0;
     let resumeEdgeOffset = 0;            // where the point was when grabbed, relative to the middle of the screen
@@ -2116,6 +2131,7 @@
     let resumeDirection = 0;             // last way the pointer went: 1 down, -1 up
     let resumeDragFrame = null;
     let resumeDragTime = 0;
+    let resumeEdgeHeld = 0;              // seconds held at an edge so far
 
     const zipPointY = () => resumeZip.getBoundingClientRect().top;
 
@@ -2149,8 +2165,10 @@
       // Held at the edge it was pulled toward: keep going, so the end can always be reached
       const atBottom = y >= bottomEdge && resumeDirection > 0 && y > resumeGrabY;
       const atTop = y <= topEdge && resumeDirection < 0 && y < resumeGrabY;
-      if (atBottom) progress = Math.min(progress + (RESUME_EDGE_SPEED * dt), 1);
-      if (atTop) progress = Math.max(progress - (RESUME_EDGE_SPEED * dt), 0);
+      resumeEdgeHeld = (atBottom || atTop) ? resumeEdgeHeld + dt : 0;
+      const edgeSpeed = RESUME_EDGE_SPEED * Math.min(resumeEdgeHeld / RESUME_EDGE_RAMP, 1);
+      if (atBottom) progress = Math.min(progress + (edgeSpeed * dt), 1);
+      if (atTop) progress = Math.max(progress - (edgeSpeed * dt), 0);
 
       if (progress > 0.9995) progress = 1;
       if (progress < 0.0005) progress = 0;
@@ -2180,6 +2198,7 @@
       resumePointerY = event.clientY;
       resumeLastY = event.clientY;
       resumeDirection = 0;
+      resumeEdgeHeld = 0;
       resumeStartProgress = resumeProgress;
       resumeEdgeOffset = zipPointY() - (window.innerHeight * 0.5);
       resumeSettle = 1;
@@ -2257,6 +2276,11 @@
     resumeHandle.addEventListener('pointercancel', finishResumeDrag);
     resumeHandle.addEventListener('lostpointercapture', finishResumeDrag);
     resumeHandle.addEventListener('dragstart', (event) => event.preventDefault());
+    // Touch: older iOS Safari can still start a scroll or pull-to-refresh from a touch-action: none element
+    const blockTouchGesture = (event) => { if (event.cancelable) event.preventDefault(); };
+    resumeHandle.addEventListener('touchstart', blockTouchGesture, { passive: false });
+    resumeHandle.addEventListener('touchmove', blockTouchGesture, { passive: false });
+
 
     if (resumeAction) {
       resumeAction.addEventListener('click', () => {
@@ -3117,6 +3141,26 @@
   };
   if (document.readyState === 'complete') scheduleNightSky();
   else window.addEventListener('load', scheduleNightSky, { once: true });
+
+  /**
+   * Words round a circle (the award seals, the postmark): spaced to fill the ring exactly.
+   * Done by measuring rather than with SVG textLength, which Safari lays out badly on a curved path.
+   */
+  const fitRingText = () => {
+    select('textPath[data-fit]', true).forEach((path) => {
+      const text = path.parentNode;
+      const chars = path.textContent.length;
+      text.style.letterSpacing = '0px';
+      let natural = 0;
+      try { natural = path.getComputedTextLength(); } catch (error) { return; }
+      if (!natural || !chars) return;
+      const spacing = (Number(path.dataset.fit) - natural) / chars;
+      text.style.letterSpacing = `${spacing.toFixed(3)}px`;
+    });
+  };
+  fitRingText();
+  window.addEventListener('load', fitRingText);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRingText);
 
   /**
    * Testimonials: client reviews as a deck of cards. The front card can be thrown off to either side
