@@ -312,17 +312,52 @@
       return groups;
     }
 
+    // Only real web/mail links are shown or opened
+    const isTerminalUrl = (href) => /^(https?:|mailto:)/i.test(href || '');
+
+    /*
+     * Every profile link on the page, read live from the existing markup (hero and footer social icons,
+     * links in the contact section), so adding, changing or removing a link there updates the terminal too.
+     * Returns [{ name, label, href }] with one entry per address.
+     */
+    const getTerminalProfiles = () => {
+      const profiles = [];
+      const seen = new Set();
+      const add = (label, href) => {
+        const name = slugTerminalName(label);
+        const key = (href || '').replace(/\/+$/, '').toLowerCase();
+        if (!name || !isTerminalUrl(href) || seen.has(key)) return;
+        seen.add(key);
+        profiles.push({ name, label: cleanTerminalText(label), href });
+      };
+
+      select('.social-links a[href]', true).forEach((link) => {
+        add(link.getAttribute('aria-label') || link.getAttribute('title') || link.className, link.href);
+      });
+      select('#contact .info > div', true).forEach((item) => {
+        const label = getTerminalText('h4', '', item).replace(/:$/, '');
+        item.querySelectorAll('a[href]').forEach((link) => add(label || link.textContent, link.href));
+      });
+
+      return profiles;
+    }
+
     const getContactLines = () => {
+      const profiles = getTerminalProfiles();
+      const shown = new Set();
       const contactItems = select('#contact .info > div', true).map((item) => {
         const label = getTerminalText('h4', '', item).replace(/:$/, '');
         const value = getTerminalText('p', '', item);
-        return label && value ? `${label}: ${value}` : value;
+        const link = [...item.querySelectorAll('a[href]')].find((anchor) => isTerminalUrl(anchor.href));
+        if (link) shown.add(link.href);
+        const text = link && !value.includes(link.href) ? `${value} ${link.href}` : value;
+        return label && text ? `${label}: ${text}` : text;
       }).filter(Boolean);
-      const socials = select('#hero .social-links a', true).map((link) => link.getAttribute('aria-label')).filter(Boolean);
+      const profileLines = profiles.filter((profile) => !shown.has(profile.href)).map((profile) => `${profile.label}: ${profile.href}`);
 
       return [
         ...contactItems,
-        socials.length ? `Profiles: ${socials.join(', ')}` : '',
+        ...(profileLines.length ? ['Profiles:', ...profileLines] : []),
         'Use cd contact to jump to the contact form.'
       ].filter(Boolean);
     }
@@ -446,7 +481,11 @@
       reviews: ['testimonials'],
       recommendations: ['testimonials'],
       email: ['contact'],
-      hire: ['contact']
+      hire: ['contact'],
+      links: ['contact'],
+      socials: ['contact'],
+      social: ['contact'],
+      profiles: ['contact']
     };
     const TERMINAL_STOP_WORDS = ['and', 'or', 'of', 'the', 'in', 'for', 'a', 'an', 'to'];
 
@@ -545,11 +584,9 @@
       '..': '#hero'
     });
 
-    const getTerminalExternalLinks = () => select('#hero .social-links a', true).reduce((links, link) => {
-      const label = slugTerminalName(link.getAttribute('aria-label') || link.className);
-      if (label && link.href) {
-        links[label] = link.href;
-      }
+    // name -> address for `open`, from the same live list as contact (first link for a name wins)
+    const getTerminalExternalLinks = () => getTerminalProfiles().reduce((links, profile) => {
+      if (!links[profile.name]) links[profile.name] = profile.href;
       return links;
     }, {});
 
@@ -623,6 +660,25 @@
       if (heroTerminalOutput) heroTerminalOutput.textContent = '';
     }
 
+    // Text with any http(s)/mailto addresses turned into links that open in a new tab
+    const appendTerminalText = (parent, text) => {
+      String(text).split(/((?:https?:\/\/|mailto:)[^\s<>"']+)/i).forEach((part, index) => {
+        if (!part) return;
+        if (index % 2 === 0) {
+          parent.append(part);
+          return;
+        }
+        const url = part.replace(/[.,;:)]+$/, '');
+        const link = document.createElement('a');
+        link.className = 'term-link';
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = url.replace(/^mailto:/i, '');
+        parent.append(link, part.slice(url.length));
+      });
+    }
+
     const makeTerminalLine = (line) => {
       const text = String(line);
       const row = document.createElement('div');
@@ -654,9 +710,10 @@
         const key = document.createElement('span');
         key.className = 'term-key';
         key.textContent = `${keyValue[1]}:`;
-        row.append(key, ` ${keyValue[2]}`);
+        row.append(key, ' ');
+        appendTerminalText(row, keyValue[2]);
       } else {
-        row.textContent = text;
+        appendTerminalText(row, text);
       }
       return row;
     }
@@ -776,7 +833,8 @@
           }
 
           if (currentTerminalPath === '~/contact') {
-            return getContactLines().map((line) => line.split(':')[0]);
+            // The details themselves (with links): bare labels would look clickable but are not sections
+            return getContactLines().filter((line) => !/^use /i.test(line));
           }
 
           if (currentTerminalPath === '~/skills') {
@@ -956,11 +1014,11 @@
 
       if (!terminalSuggestHint) return;
       if (!value.trim()) {
-        terminalSuggestHint.textContent = terminalFineInput.matches ? 'Enter to run · Tab to complete · ↑ history' : 'Tap one, or type help';
+        terminalSuggestHint.textContent = terminalFineInput.matches ? 'Enter to run · Tab to complete · ↑ history' : 'Tap one · swipe → to complete';
       } else if (suggestion) {
         const [best, ...others] = suggestion.matches;
         const also = others.length ? ` · also ${others.slice(0, 4).join(', ')}${others.length > 4 ? '…' : ''}` : '';
-        terminalSuggestHint.textContent = `${terminalFineInput.matches ? 'Tab ⇥' : 'Suggestion:'} ${best}${also}`;
+        terminalSuggestHint.textContent = `${terminalFineInput.matches ? 'Tab ⇥' : 'Swipe → for'} ${best}${also}`;
       } else {
         terminalSuggestHint.textContent = 'Press Enter to run';
       }
@@ -1044,6 +1102,30 @@
 
     heroTerminalInput?.addEventListener('keyup', (event) => {
       if (event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') updateTerminalSuggestions();
+    });
+
+    // Touch screens have no Tab: a quick swipe right along the prompt line accepts the suggestion
+    const terminalCommandLine = heroTerminal.querySelector('.hero-console-command-line');
+    let terminalSwipe = null;
+    terminalCommandLine?.addEventListener('touchstart', (event) => {
+      const touch = event.touches.length === 1 ? event.touches[0] : null;
+      terminalSwipe = touch ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp } : null;
+    }, { passive: true });
+    terminalCommandLine?.addEventListener('touchcancel', () => { terminalSwipe = null; }, { passive: true });
+    terminalCommandLine?.addEventListener('touchend', (event) => {
+      const start = terminalSwipe;
+      terminalSwipe = null;
+      const touch = event.changedTouches[0];
+      if (!start || !touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = Math.abs(touch.clientY - start.y);
+      if (dx < 36 || dy > dx * 0.6 || event.timeStamp - start.time > 700) return;
+      // A swipe can move the caret: put it back at the end, then complete
+      moveTerminalCaretToEnd();
+      if (acceptTerminalSuggestion()) {
+        event.preventDefault(); // no tap/click after the swipe
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
     });
 
     // Quick commands (and clickable ls names): type the command visibly so people learn it, then run it

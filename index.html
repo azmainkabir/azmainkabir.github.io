@@ -139,7 +139,8 @@
               <span class="term-input-wrap">
                 <!-- Ghost autosuggestion (fish-style): the rest of the best match, shown faintly after what you typed -->
                 <span class="term-ghost" aria-hidden="true"><span class="term-ghost-typed"></span><span class="term-ghost-rest"></span></span>
-                <input id="hero-terminal-input" class="hero-console-input" type="text" spellcheck="false" autocapitalize="none" autocorrect="off" aria-label="Type a portfolio console command">
+                <!-- type="search" + the opt-out flags: phones and password managers don't offer saved logins here -->
+                <input id="hero-terminal-input" class="hero-console-input" type="search" name="portfolio-command" autocomplete="off" aria-autocomplete="none" enterkeyhint="go" spellcheck="false" autocapitalize="none" autocorrect="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Type a portfolio console command">
               </span>
             </div>
           </div>

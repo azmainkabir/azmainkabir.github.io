@@ -5201,6 +5201,37 @@ body.theme-ready .theme-option {
   cursor: pointer;
 }
 
+/* Addresses in output (profiles, contact) */
+#hero .term-link {
+  color: #79c0ff;
+  text-decoration: underline;
+  text-decoration-color: rgba(121, 192, 255, 0.45);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+#hero .term-link:hover,
+#hero .term-link:focus-visible {
+  outline: 0;
+  color: #a5d6ff;
+  text-decoration-color: currentColor;
+}
+
+/* The input is a search field only so browsers skip login autofill: drop the search styling (clear ×, icons) */
+#hero .hero-console-input::-webkit-search-cancel-button,
+#hero .hero-console-input::-webkit-search-decoration,
+#hero .hero-console-input::-webkit-search-results-button,
+#hero .hero-console-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Horizontal swipes on the prompt line are ours (swipe right accepts the suggestion); vertical still scrolls */
+#hero .hero-console-command-line {
+  touch-action: pan-y;
+}
+
 #hero .term-file:hover,
 #hero .term-file:focus-visible {
   outline: 0;
