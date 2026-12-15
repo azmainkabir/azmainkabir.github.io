@@ -190,7 +190,8 @@
       if (theme === themeWas) return;
       const from = themeWas;
       themeWas = theme;
-      if (!themeArmed) return;
+      // A choice on the switch, or a step of the welcome tour (the switch has .is-touring)
+      if (!themeArmed && !themeSwitch.classList.contains('is-touring')) return;
       themeArmed = false;
       if (themeMotion.matches || themeHero.classList.contains('is-offscreen')) return;
       themeHero.classList.remove('theme-shift');
@@ -199,7 +200,7 @@
       themeHero.dataset.themeTo = theme;
       themeHero.classList.add('theme-shift');
       clearTimeout(themeTimer);
-      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), 1150);
+      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), 1500); // the sun's glide (1.3s) stays behind the ridge till it ends
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -1628,24 +1629,26 @@
    * Resume zipper reveal
    */
   const resumeContent = select('#resume-content');
-  const resumeToggle = select('#resume-toggle');
-  if (resumeContent && resumeToggle) {
-    const resumeToggleText = resumeToggle.querySelector('.resume-toggle-text');
-    const zipperTrack = resumeToggle.querySelector('.zipper-track');
-    const resumeZipperWrap = select('.resume-zipper-wrap');
+  const resumeHandle = select('#resume-toggle');
+  const resumeZip = select('.resume-zip');
+  if (resumeContent && resumeHandle && resumeZip) {
     const resumeAction = select('#resume-action');
     const resumeActionText = resumeAction ? resumeAction.querySelector('.resume-action-text') : null;
     const resumeSection = select('#resume');
     const resumeList = resumeContent.querySelector('.resume-list');
+    const resumeReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let resumeBalanceColumns = [];
     let resumeSectionGroups = [];
     let resumeProgress = 0;
+    let resumeDrawnHeight = 0;     // revealed height last drawn: its change moves the zipper teeth
     let isDraggingResume = false;
     let didDragResume = false;
-    let resumeStartY = 0;
-    let resumeScrollFrame = null;
+    let resumeGrabY = 0;           // where the slider was grabbed
+    let resumePointerY = 0;
+    let resumeContentTop = 0;      // top of the resume in the page; it doesn't move during a drag
     let previousRootOverflowAnchor = '';
     let previousBodyOverflowAnchor = '';
+    let previousRootScrollBehavior = '';
 
     const clampResumeProgress = (value) => Math.min(Math.max(value, 0), 1);
 
@@ -1661,8 +1664,6 @@
         requestAnimationFrame(() => AOS.refresh());
       }
     }
-
-    const canShowSideZipper = () => true;
 
     const buildResumeSectionGroups = () => {
       if (!resumeList || resumeSectionGroups.length) return;
@@ -1748,110 +1749,229 @@
       return Math.min(Math.max(scrollTop, 0), maxPageScroll);
     }
 
-    const setResumeDragScroll = (scrollTop) => {
-      const targetScroll = clampPageScroll(scrollTop);
-
-      window.scrollTo({
-        top: targetScroll,
-        behavior: 'auto'
-      });
-      updateResumeZipperVisibility();
-
-      if (resumeScrollFrame) {
-        cancelAnimationFrame(resumeScrollFrame);
-      }
-
-      resumeScrollFrame = requestAnimationFrame(() => {
-        if (isDraggingResume) {
-          window.scrollTo({
-            top: clampPageScroll(targetScroll),
-            behavior: 'auto'
-          });
-          updateResumeZipperVisibility();
-        }
-
-        resumeScrollFrame = null;
-      });
-    }
-
     const disableResumeScrollAnchoring = () => {
       previousRootOverflowAnchor = document.documentElement.style.overflowAnchor;
       previousBodyOverflowAnchor = document.body.style.overflowAnchor;
+      previousRootScrollBehavior = document.documentElement.style.scrollBehavior;
       document.documentElement.style.overflowAnchor = 'none';
       document.body.style.overflowAnchor = 'none';
+      // The page scrolls smoothly elsewhere; while dragging it must follow the zipper at once, not glide behind it
+      document.documentElement.style.scrollBehavior = 'auto';
     }
 
     const restoreResumeScrollAnchoring = () => {
       document.documentElement.style.overflowAnchor = previousRootOverflowAnchor;
       document.body.style.overflowAnchor = previousBodyOverflowAnchor;
+      document.documentElement.style.scrollBehavior = previousRootScrollBehavior;
     }
 
-    const scrollResumeWithProgress = (expandedHeight) => {
-      if (!resumeSection || !isDraggingResume || !didDragResume) return;
+    /*
+     * The half-open zipper along the bottom of the preview. Like cloth, each side starts flat at the edge
+     * and curves down to one point in the middle, where the slider sits; below it the two rows of teeth
+     * are locked into one closed chain. The resume is clipped to the same curve (--zip-clip). The teeth
+     * are dashed strokes, so moving them is one number (--zip-phase); the drawing itself is rebuilt only
+     * when the width changes.
+     */
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const ZIP_ABOVE = 10;    // room above the flat edges for the teeth
+    const ZIP_BELOW = 62;    // slider, pull tab and the closed chain below the point
+    const ZIP_PERIOD = 6.4;  // one tooth and its gap, on the sides and in the closed chain
+    let resumeZipWidth = 0;
+    let resumeZipSvg = null;
 
-      const resumeTop = resumeSection.offsetTop;
-      const maxResumeScroll = Math.max(expandedHeight - (window.innerHeight * 0.72), 0);
-      const targetScroll = resumeTop + (maxResumeScroll * resumeProgress);
-
-      setResumeDragScroll(Math.max(resumeTop, targetScroll));
+    const svgEl = (tag, attrs) => {
+      const el = document.createElementNS(SVG_NS, tag);
+      Object.keys(attrs).forEach((key) => el.setAttribute(key, attrs[key]));
+      return el;
     }
 
-    const applyResumeProgress = (progress, shouldRefresh = false, shouldScrollWithDrag = false) => {
+    const updateResumeZipShape = () => {
+      const width = resumeContent.clientWidth;
+      if (!width || width === resumeZipWidth) return;
+      resumeZipWidth = width;
+
+      const half = width / 2;
+      const depth = Math.round(Math.min(Math.max(half * 0.12, 20), 72));
+      // How far the cut has dropped at x: flat at the sides, steepest into the point in the middle
+      const drop = (x) => depth * Math.pow(Math.max(1 - (Math.abs(x - half) / half), 0), 2.4);
+      resumeContent.style.setProperty('--zip-v-depth', `${depth}px`);
+
+      // Clip the resume to the curve: across the top, then right edge -> point -> left edge along the cut
+      const steps = 24;
+      const side = []; // from the edge (x = 0) to the middle; `up` is the height above the point
+      for (let i = 0; i <= steps; i += 1) {
+        const x = (half * i) / steps;
+        side.push([x, depth - drop(x)]);
+      }
+      const point = (x, up) => `${((x / width) * 100).toFixed(3)}% calc(100% - var(--zip-v-bottom) - ${up.toFixed(2)}px)`;
+      const right = side.slice(0, -1).map(([x, up]) => point(width - x, up));
+      const left = side.slice().reverse().map(([x, up]) => point(x, up));
+      resumeContent.style.setProperty('--zip-clip', `polygon(0 0, 100% 0, ${right.join(', ')}, ${left.join(', ')})`);
+
+      const apexY = ZIP_ABOVE + depth;
+      const height = apexY + ZIP_BELOW;
+      const curveY = (x) => ZIP_ABOVE + drop(x);
+      const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, focusable: 'false', 'aria-hidden': 'true' });
+      svg.style.top = `${-apexY}px`;
+
+      const defs = svgEl('defs', {});
+      const fade = svgEl('linearGradient', { id: 'resumeZipFade', x1: 0, y1: 0, x2: 0, y2: 1 });
+      fade.append(svgEl('stop', { offset: '0.35', 'stop-color': '#fff' }), svgEl('stop', { offset: '1', 'stop-color': '#000' }));
+      const mask = svgEl('mask', { id: 'resumeZipChainMask', maskContentUnits: 'objectBoundingBox' });
+      mask.append(svgEl('rect', { width: 1, height: 1, fill: 'url(#resumeZipFade)' }));
+      defs.append(fade, mask);
+      svg.append(defs);
+
+      // Each open side, drawn from the slider out to the edge: the cloth tape with a stitch line, and the teeth
+      const gap = 12; // the slider covers the middle
+      const sidePath = (fromX, toX, offset) => {
+        const n = 56;
+        let d = '';
+        for (let i = 0; i <= n; i += 1) {
+          const x = fromX + ((toX - fromX) * i) / n;
+          d += `${i ? 'L' : 'M'}${x.toFixed(2)} ${(curveY(x) + offset).toFixed(2)}`;
+        }
+        return d;
+      }
+      // Each half is its own group, so fully open it can part from the other (see the CSS)
+      [['is-left', half - gap, 0], ['is-right', half + gap, width]].forEach(([sideClass, fromX, toX]) => {
+        const halfGroup = svgEl('g', { class: `zip-half ${sideClass}` });
+        halfGroup.style.transformOrigin = `${toX}px ${ZIP_ABOVE}px`;
+        svg.append(halfGroup);
+        halfGroup.append(
+          svgEl('path', { class: 'zip-tape', d: sidePath(fromX, toX, 5), 'stroke-width': 9 }),
+          svgEl('path', { class: 'zip-stitch', d: sidePath(fromX, toX, 8), 'stroke-width': 0.8, 'stroke-dasharray': '3 2.2' }),
+          svgEl('path', { class: 'zip-teeth-edge is-side', d: sidePath(fromX, toX, 0), 'stroke-width': 7.6, 'stroke-dasharray': '5 1.4' }),
+          svgEl('path', { class: 'zip-teeth is-side', d: sidePath(fromX, toX, 0), 'stroke-width': 6.4, 'stroke-dasharray': '4.4 2' })
+        );
+      });
+
+      // Below the point: the closed chain, a tooth from each side in turn, locked together and fading out
+      const chain = svgEl('g', { class: 'zip-chain', mask: 'url(#resumeZipChainMask)' });
+      const down = (x) => `M${x} ${apexY - 2}V${height}`;
+      chain.append(
+        svgEl('rect', { class: 'zip-tape-fill', x: half - 10, y: apexY - 2, width: 20, height: ZIP_BELOW }),
+        svgEl('path', { class: 'zip-stitch', d: `${down(half - 7.5)}${down(half + 7.5)}`, 'stroke-width': 0.8, 'stroke-dasharray': '3 2.2' })
+      );
+      [['is-left', half - 2.5], ['is-right', half + 2.5]].forEach(([sideClass, x]) => {
+        chain.append(
+          svgEl('path', { class: `zip-teeth-edge is-chain ${sideClass}`, d: down(x), 'stroke-width': 7.2, 'stroke-dasharray': '4 2.4' }),
+          svgEl('path', { class: `zip-teeth is-chain ${sideClass}`, d: down(x), 'stroke-width': 6.6, 'stroke-dasharray': '3.4 3' })
+        );
+      });
+      svg.append(chain);
+
+      // The slider at the point, with its pull tab hanging over the closed chain
+      const slider = svgEl('g', { class: 'zip-slider-group' });
+      const pull = svgEl('g', { class: 'zip-pull' });
+      pull.append(
+        svgEl('rect', { class: 'zip-slider', x: -3, y: 6, width: 6, height: 6, rx: 1.5 }),
+        svgEl('rect', { class: 'zip-slider', x: -5.5, y: 11, width: 11, height: 24, rx: 4.5 }),
+        svgEl('rect', { class: 'zip-slider-hole', x: -2, y: 22, width: 4, height: 8, rx: 2 })
+      );
+      slider.append(
+        pull,
+        svgEl('path', { class: 'zip-slider', d: 'M-12 -8H12Q13.5 -8 13 -6.4L9.2 8Q8.4 11 5.4 11H-5.4Q-8.4 11 -9.2 8L-13 -6.4Q-13.5 -8 -12 -8Z' }),
+        svgEl('rect', { class: 'zip-slider-shine', x: -8, y: -5.5, width: 16, height: 2, rx: 1 })
+      );
+      const sliderAt = svgEl('g', { class: 'zip-slider-at' });
+      sliderAt.append(slider);
+      svg.append(sliderAt);
+
+      /*
+       * Fully open: the teeth are gone (they run out to the sides and fade, see the CSS); the zipper drops to
+       * hang just below the resume, and the slider stays, parked in the middle (in line with the button
+       * below), to be grabbed to zip the resume closed again.
+       */
+      const openDrop = depth + 6;
+      const parkX = half;
+      const parkY = ZIP_ABOVE + 4;
+      resumeZip.style.setProperty('--zip-open-drop', `${openDrop}px`);
+      resumeZip.style.setProperty('--zip-slider-x', `${half}px`);
+      resumeZip.style.setProperty('--zip-slider-y', `${apexY}px`);
+      resumeZip.style.setProperty('--zip-park-x', `${parkX}px`);
+      resumeZip.style.setProperty('--zip-park-y', `${parkY}px`);
+      // the handle follows the slider: in the zipper's own box, whose top is the point of the cut
+      resumeZip.style.setProperty('--zip-handle-open-x', `${parkX}px`);
+      resumeZip.style.setProperty('--zip-handle-open-y', `${parkY - apexY + openDrop}px`);
+
+      if (resumeZipSvg) resumeZipSvg.remove();
+      resumeZipSvg = svg;
+      resumeZip.append(svg);
+    }
+
+    /*
+     * The teeth run with the cloth: opening, the closed chain runs up into the slider and the freed teeth
+     * run out along both sides; closing, the other way. They move as far as the cut moves, capped per
+     * frame so they never seem to jump backwards; big jumps (the button) skip whole teeth, which looks the same.
+     */
+    let zipPhase = 0;
+    let zipPhaseShown = 0;
+    let zipFlowFrame = null;
+
+    const flowZipTeeth = () => {
+      zipFlowFrame = null;
+      let diff = zipPhase - zipPhaseShown;
+      const lead = 96;
+      if (Math.abs(diff) > lead) {
+        zipPhaseShown += Math.round((diff - (Math.sign(diff) * lead)) / ZIP_PERIOD) * ZIP_PERIOD;
+        diff = zipPhase - zipPhaseShown;
+      }
+      zipPhaseShown += Math.sign(diff) * Math.min(Math.abs(diff), 2.8);
+      if (Math.abs(zipPhaseShown) > ZIP_PERIOD * 1000) {
+        const wrap = Math.trunc(zipPhaseShown / ZIP_PERIOD) * ZIP_PERIOD;
+        zipPhaseShown -= wrap;
+        zipPhase -= wrap;
+      }
+      resumeZip.style.setProperty('--zip-phase', zipPhaseShown.toFixed(2));
+      if (Math.abs(zipPhase - zipPhaseShown) > 0.05) {
+        zipFlowFrame = requestAnimationFrame(flowZipTeeth);
+      }
+    }
+
+    const moveZipTeeth = (distance) => {
+      if (!distance || resumeReducedMotion.matches) return;
+      zipPhase += distance;
+      if (!zipFlowFrame) zipFlowFrame = requestAnimationFrame(flowZipTeeth);
+    }
+
+    const applyResumeProgress = (progress, shouldRefresh = false, moveTeeth = true) => {
       resumeProgress = clampResumeProgress(progress);
 
       const collapsedHeight = resumeCollapsedHeight();
       const expandedHeight = resumeExpandedHeight();
       const currentHeight = collapsedHeight + ((expandedHeight - collapsedHeight) * resumeProgress);
-      const trackTravel = zipperTrack ? Math.max(zipperTrack.clientHeight - 33, 0) : 0;
-      const trackFill = zipperTrack ? Math.max(zipperTrack.clientHeight - 16, 0) : 0;
+      const hiddenBelow = Math.max(expandedHeight - currentHeight, 0);
+      const isOpen = resumeProgress >= 0.999;
+
+      if (moveTeeth && resumeDrawnHeight) {
+        moveZipTeeth(currentHeight - resumeDrawnHeight);
+      }
+      resumeDrawnHeight = currentHeight;
 
       resumeContent.style.setProperty('--resume-expanded-height', `${expandedHeight}px`);
       resumeContent.style.setProperty('--resume-current-height', `${currentHeight}px`);
-      resumeContent.style.setProperty('--resume-fade-opacity', resumeProgress >= 0.999 ? '0' : '1');
+      resumeContent.style.setProperty('--resume-fade-opacity', isOpen ? '0' : '1');
       resumeContent.style.setProperty('--resume-drag-layout-height', `${expandedHeight}px`);
-      resumeContent.style.setProperty('--resume-drag-clip-bottom', `${Math.max(expandedHeight - currentHeight, 0)}px`);
-      resumeToggle.style.setProperty('--zipper-progress', resumeProgress);
-      resumeToggle.style.setProperty('--zipper-progress-fill', `${trackFill * resumeProgress}px`);
-      resumeToggle.style.setProperty('--zipper-pull-offset', `${trackTravel * resumeProgress}px`);
-      resumeToggle.style.setProperty('--zipper-pull-rotation', `${resumeProgress * 180}deg`);
-      resumeToggle.style.setProperty('--zipper-spread', `${5 + (resumeProgress * 8)}px`);
-      resumeToggle.style.setProperty('--zipper-open-opacity', `${0.36 + (resumeProgress * 0.64)}`);
-      resumeToggle.style.setProperty('--zipper-closed-opacity', `${0.98 - (resumeProgress * 0.08)}`);
+      resumeContent.style.setProperty('--resume-drag-clip-bottom', `${hiddenBelow}px`);
+      resumeZip.style.setProperty('--zip-shift', `${hiddenBelow}px`);
 
       resumeContent.classList.toggle('resume-collapsed', resumeProgress <= 0.001);
-      resumeContent.classList.toggle('resume-expanded', resumeProgress >= 0.999);
-      resumeToggle.setAttribute('aria-expanded', resumeProgress > 0.001 ? 'true' : 'false');
-      resumeToggle.setAttribute('aria-valuenow', Math.round(resumeProgress * 100));
-      resumeToggle.setAttribute('aria-valuetext', resumeProgress >= 0.999 ? 'Full resume visible' : `${Math.round(resumeProgress * 100)} percent of resume visible`);
+      resumeContent.classList.toggle('resume-expanded', isOpen);
+      resumeHandle.setAttribute('aria-valuenow', Math.round(resumeProgress * 100));
+      resumeHandle.setAttribute('aria-valuetext', isOpen ? 'Full resume visible' : `${Math.round(resumeProgress * 100)} percent of resume visible`);
 
       if (resumeAction) {
-        resumeAction.setAttribute('aria-expanded', resumeProgress >= 0.999 ? 'true' : 'false');
-      }
-
-      if (resumeToggleText) {
-        resumeToggleText.textContent = isDraggingResume
-          ? `${Math.round(resumeProgress * 100)}%`
-          : resumeProgress >= 0.999 ? 'Open' : 'Reveal';
+        resumeAction.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       }
 
       if (resumeActionText) {
-        resumeActionText.textContent = resumeProgress >= 0.999 ? 'Show resume preview' : 'See full resume';
+        resumeActionText.textContent = isOpen ? 'Show resume preview' : 'See full resume';
       }
 
       if (shouldRefresh) {
         refreshResumeAos();
       }
-
-      if (shouldScrollWithDrag) {
-        scrollResumeWithProgress(expandedHeight);
-      }
-    }
-
-    const progressFromPointer = (event) => {
-      if (!zipperTrack) return resumeProgress;
-
-      const trackRect = zipperTrack.getBoundingClientRect();
-      return clampResumeProgress((event.clientY - trackRect.top) / trackRect.height);
     }
 
     const collapseResumeWithScroll = () => {
@@ -1862,71 +1982,90 @@
       }
     }
 
-    const setResumeZipperVisibility = (isVisible) => {
-      if (!resumeZipperWrap) return;
-      const shouldShow = isVisible && canShowSideZipper();
-      resumeZipperWrap.classList.toggle('is-visible', shouldShow);
-      resumeToggle.tabIndex = shouldShow ? 0 : -1;
-      resumeToggle.setAttribute('aria-hidden', shouldShow ? 'false' : 'true');
+    // A little swing of the pull tab (and a nudge of the teeth): "this can be pulled"
+    let resumeHintTimer = null;
+    const hintResumeZip = () => {
+      if (resumeReducedMotion.matches) return;
+      resumeZip.classList.remove('is-hinting');
+      void resumeZip.offsetWidth;
+      resumeZip.classList.add('is-hinting');
+      moveZipTeeth(ZIP_PERIOD * 2);
+      clearTimeout(resumeHintTimer);
+      resumeHintTimer = setTimeout(() => {
+        moveZipTeeth(-ZIP_PERIOD * 2);
+        resumeZip.classList.remove('is-hinting');
+      }, 900);
     }
 
-    const updateResumeZipperClip = (sectionRect) => {
-      if (!resumeZipperWrap) return false;
+    /*
+     * Dragging the slider. Moving the finger (or pointer) to the bottom of the screen opens the resume all
+     * the way, to the top closes it, in proportion on the way, so one pull does it on any screen size.
+     * Meanwhile the page scrolls so the point of the cut stays in a steady place: it starts where it was
+     * grabbed and eases to the middle of the screen, never running off the top or bottom.
+     */
+    const RESUME_DRAG_MARGIN = 24;       // the finger can't quite reach the very edge of the screen
+    let resumeStartProgress = 0;
+    let resumeTravelDown = 1;
+    let resumeTravelUp = 1;
+    let resumeEdgeOffset = 0;            // where the point was when grabbed, relative to the middle of the screen
+    let resumeSettle = 1;                // 1 = still where it was grabbed, 0 = settled in the middle (and stays)
 
-      const zipperRect = resumeZipperWrap.getBoundingClientRect();
-      const clipTop = Math.max(sectionRect.top - zipperRect.top, 0);
-      const clipBottom = Math.max(zipperRect.bottom - sectionRect.bottom, 0);
-      const isIntersectingResume = sectionRect.bottom > zipperRect.top && sectionRect.top < zipperRect.bottom;
+    const zipPointY = () => resumeZip.getBoundingClientRect().top;
 
-      resumeZipperWrap.style.setProperty('--zipper-clip-top', `${clipTop}px`);
-      resumeZipperWrap.style.setProperty('--zipper-clip-bottom', `${clipBottom}px`);
+    const dragResumeToPointer = () => {
+      const collapsedHeight = resumeCollapsedHeight();
+      const expandedHeight = resumeExpandedHeight();
+      if (expandedHeight <= collapsedHeight) return;
 
-      return isIntersectingResume;
+      const moved = resumePointerY - resumeGrabY;
+      const progress = moved >= 0
+        ? resumeStartProgress + ((moved / resumeTravelDown) * (1 - resumeStartProgress))
+        : resumeStartProgress + ((moved / resumeTravelUp) * resumeStartProgress);
+      applyResumeProgress(progress);
+
+      const currentHeight = collapsedHeight + ((expandedHeight - collapsedHeight) * resumeProgress);
+      resumeSettle = Math.min(resumeSettle, Math.max(0, 1 - (Math.abs(resumeProgress - resumeStartProgress) / 0.15)));
+      const targetY = (window.innerHeight * 0.5) + (resumeEdgeOffset * resumeSettle);
+      window.scrollTo(0, clampPageScroll(resumeContentTop + currentHeight - targetY));
     }
 
-    const updateResumeZipperVisibility = () => {
-      if (!resumeSection) return;
-
-      const sectionRect = resumeSection.getBoundingClientRect();
-      const isIntersectingZipper = updateResumeZipperClip(sectionRect);
-
-      if (isDraggingResume) {
-        setResumeZipperVisibility(true);
-        return;
-      }
-
-      setResumeZipperVisibility(isIntersectingZipper);
-    }
-
-    resumeToggle.addEventListener('pointerdown', (event) => {
-      if (!zipperTrack) return;
+    resumeHandle.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
 
       event.preventDefault();
       isDraggingResume = true;
       didDragResume = false;
-      resumeStartY = event.clientY;
-      resumeToggle.setPointerCapture(event.pointerId);
-      resumeToggle.classList.add('is-dragging');
+      resumeGrabY = event.clientY;
+      resumePointerY = event.clientY;
+      resumeStartProgress = resumeProgress;
+      // Room to move: from the grab to the screen edge, but never so little that the pull becomes twitchy
+      const minTravel = window.innerHeight * 0.3;
+      resumeTravelDown = Math.max(window.innerHeight - event.clientY - RESUME_DRAG_MARGIN, minTravel);
+      resumeTravelUp = Math.max(event.clientY - RESUME_DRAG_MARGIN, minTravel);
+      resumeEdgeOffset = zipPointY() - (window.innerHeight * 0.5);
+      resumeSettle = 1;
+      resumeContentTop = resumeContent.getBoundingClientRect().top + window.scrollY;
+      resumeHandle.setPointerCapture(event.pointerId);
+      resumeZip.classList.add('is-grabbed');
       resumeContent.classList.add('resume-dragging');
       document.body.classList.add('resume-zipper-dragging');
       if (window.getSelection) {
         window.getSelection().removeAllRanges();
       }
       disableResumeScrollAnchoring();
-      setResumeZipperVisibility(true);
     });
 
-    resumeToggle.addEventListener('pointermove', (event) => {
+    resumeHandle.addEventListener('pointermove', (event) => {
       if (!isDraggingResume) return;
 
       event.preventDefault();
-      if (Math.abs(event.clientY - resumeStartY) > 4) {
+      resumePointerY = event.clientY;
+      if (!didDragResume && Math.abs(event.clientY - resumeGrabY) > 3) {
         didDragResume = true;
       }
 
       if (didDragResume) {
-        applyResumeProgress(progressFromPointer(event), false, true);
+        dragResumeToPointer();
       }
     });
 
@@ -1934,29 +2073,29 @@
       if (!isDraggingResume) return;
 
       isDraggingResume = false;
-      resumeToggle.classList.remove('is-dragging');
+      if (resumeHandle.hasPointerCapture(event.pointerId)) {
+        resumeHandle.releasePointerCapture(event.pointerId);
+      }
+
+      // The cut is already where it should stay: settle the layout to it without the height animation
+      resumeContent.classList.add('resume-settling');
       resumeContent.classList.remove('resume-dragging');
+      resumeZip.classList.remove('is-grabbed');
       document.body.classList.remove('resume-zipper-dragging');
+      void resumeContent.offsetHeight;
       restoreResumeScrollAnchoring();
-      if (resumeScrollFrame) {
-        cancelAnimationFrame(resumeScrollFrame);
-        resumeScrollFrame = null;
+      requestAnimationFrame(() => resumeContent.classList.remove('resume-settling'));
+
+      if (!didDragResume && event.type === 'pointerup') {
+        hintResumeZip();
       }
-      if (resumeToggleText) {
-        resumeToggleText.textContent = resumeProgress >= 0.999 ? 'Open' : 'Reveal';
-      }
-      updateResumeZipperVisibility();
       refreshResumeAos();
-
-      if (resumeToggle.hasPointerCapture(event.pointerId)) {
-        resumeToggle.releasePointerCapture(event.pointerId);
-      }
-
     }
 
-    resumeToggle.addEventListener('pointerup', finishResumeDrag);
-    resumeToggle.addEventListener('pointercancel', finishResumeDrag);
-    resumeToggle.addEventListener('dragstart', (event) => event.preventDefault());
+    resumeHandle.addEventListener('pointerup', finishResumeDrag);
+    resumeHandle.addEventListener('pointercancel', finishResumeDrag);
+    resumeHandle.addEventListener('lostpointercapture', finishResumeDrag);
+    resumeHandle.addEventListener('dragstart', (event) => event.preventDefault());
 
     if (resumeAction) {
       resumeAction.addEventListener('click', () => {
@@ -1968,49 +2107,60 @@
       });
     }
 
-    resumeToggle.addEventListener('keydown', (event) => {
-      const step = 0.1;
+    // Keyboard: the slider is a real slider (arrows / Page keys step, Home closes, End opens, Enter toggles)
+    const keepResumeZipInView = () => {
+      setTimeout(() => {
+        const y = zipPointY();
+        if (y < 80 || y > window.innerHeight - 120) {
+          resumeHandle.scrollIntoView({ block: 'center', behavior: resumeReducedMotion.matches ? 'auto' : 'smooth' });
+        }
+      }, 820);
+    }
 
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    resumeHandle.addEventListener('keydown', (event) => {
+      const steps = { ArrowDown: 0.1, ArrowRight: 0.1, PageDown: 0.25, ArrowUp: -0.1, ArrowLeft: -0.1, PageUp: -0.25 };
+
+      if (event.key in steps) {
         event.preventDefault();
-        applyResumeProgress(resumeProgress + step, true);
-      }
-
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        applyResumeProgress(resumeProgress - step, true);
-      }
-
-      if (event.key === 'Home') {
+        applyResumeProgress(resumeProgress + steps[event.key], true);
+        keepResumeZipInView();
+      } else if (event.key === 'Home' || ((event.key === 'Enter' || event.key === ' ') && resumeProgress >= 0.999)) {
         event.preventDefault();
         collapseResumeWithScroll();
-      }
-
-      if (event.key === 'End') {
+      } else if (event.key === 'End' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         applyResumeProgress(1, true);
+        keepResumeZipInView();
       }
     });
+
+    // Swing the pull tab once when the resume first comes into view, so it reads as something to pull
+    if ('IntersectionObserver' in window) {
+      const zipHintObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          zipHintObserver.disconnect();
+          setTimeout(hintResumeZip, 350);
+        }
+      }, { threshold: 1, rootMargin: '0px 0px -15% 0px' });
+      zipHintObserver.observe(resumeHandle);
+    }
 
     window.addEventListener('resize', () => {
       balanceResumeSections();
-      applyResumeProgress(resumeProgress);
-      updateResumeZipperVisibility();
+      updateResumeZipShape();
+      applyResumeProgress(resumeProgress, false, false);
     });
 
-    if (resumeSection) {
-      window.addEventListener('load', () => {
-        balanceResumeSections();
-        applyResumeProgress(resumeProgress);
-        updateResumeZipperVisibility();
-      });
-      window.addEventListener('scroll', updateResumeZipperVisibility);
-      updateResumeZipperVisibility();
-    }
+    window.addEventListener('load', () => {
+      balanceResumeSections();
+      updateResumeZipShape();
+      applyResumeProgress(resumeProgress, false, false);
+    });
 
     buildResumeSectionGroups();
     balanceResumeSections();
-    applyResumeProgress(0);
+    updateResumeZipShape();
+    applyResumeProgress(0, false, false);
   }
 
   /**

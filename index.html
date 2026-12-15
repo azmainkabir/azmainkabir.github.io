@@ -81,7 +81,8 @@
   <section id="hero" class="d-flex flex-column justify-content-center">
     <span class="hero-signal signal-one" aria-hidden="true"></span>
     <span class="hero-signal signal-two" aria-hidden="true"></span>
-    <span class="hero-aurora" aria-hidden="true"></span>
+    <!-- Aurora (dark mode), cut to the sky so it always stays behind the mountain -->
+    <span class="hero-aurora-clip" aria-hidden="true"><span class="hero-aurora"></span></span>
     <!-- Dark mode: the two original rays on their own layer, so only they breathe (the glow stays still) -->
     <span class="hero-rays" aria-hidden="true"></span>
     <!-- Dark mode night sky: stars, aurora curtain and meteor shower (drawn in main.js), hidden behind the mountain -->
@@ -611,6 +612,11 @@
             </div>
           </div>
         </div>
+        <!-- The zipper along the bottom of the preview: drawn by main.js to follow the curved cut.
+             Its slider is the handle: drag it down to unzip the resume, up to zip it closed. -->
+        <div class="resume-zip">
+          <div id="resume-toggle" class="resume-zip-handle" role="slider" tabindex="0" aria-label="Resume zipper: drag down to open, up to close" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Resume preview" aria-controls="resume-content"></div>
+        </div>
 
         <div class="resume-action-wrap">
           <button id="resume-action" class="resume-action-button" type="button" aria-expanded="false" aria-controls="resume-content">
@@ -619,17 +625,6 @@
           </button>
         </div>
 
-      </div>
-      <div class="resume-zipper-wrap">
-        <div id="resume-toggle" class="resume-zipper-button" role="slider" tabindex="-1" aria-hidden="true" aria-label="Drag zipper to reveal resume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Resume preview" aria-expanded="false" aria-controls="resume-content">
-          <span class="zipper-track" aria-hidden="true">
-            <span class="zipper-open-teeth"></span>
-            <span class="zipper-teeth"></span>
-            <span class="zipper-pull"></span>
-          </span>
-          <span class="resume-toggle-text">Reveal</span>
-          <i class="bi bi-grip-vertical" aria-hidden="true"></i>
-        </div>
       </div>
     </section><!-- End Resume Section -->
 
@@ -1238,8 +1233,22 @@
           <div class="swiper-wrapper">
 
             <div class="swiper-slide">
+              <div class="testimonial-item is-award">
+                <span class="testimonial-img testimonial-avatar is-award" aria-hidden="true"><i class="bx bxs-trophy"></i></span>
+                <h3>Huawei</h3>
+                <h4>APRI &middot; 2025</h4>
+                <h5>Demo Cross-Domain Collaborative Innovation Award</h5>
+                <p>
+                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
+                  Excellent Technical Demo
+                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
+                </p>
+              </div>
+            </div><!-- End testimonial item -->
+
+            <div class="swiper-slide">
               <div class="testimonial-item">
-                <img src="assets/image/testimonials/user.png" class="testimonial-img" alt="">
+                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
                 <h3>tommyrodrigu413</h3>
                 <h4>United States</h4>
                 <h5>Buyer from Fiverr</h5>
@@ -1254,7 +1263,7 @@
 
             <div class="swiper-slide">
               <div class="testimonial-item">
-                <img src="assets/image/testimonials/user.png" class="testimonial-img" alt="">
+                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
                 <h3>tommyrodrigu413</h3>
                 <h4>United States</h4>
                 <h5>Buyer from Fiverr</h5>
@@ -1268,7 +1277,7 @@
 
             <div class="swiper-slide">
               <div class="testimonial-item">
-                <img src="assets/image/testimonials/user.png" class="testimonial-img" alt="">
+                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
                 <h3>ginafarran</h3>
                 <h4>United Kingdom</h4>
                 <h5>Buyer from Fiverr</h5>
@@ -1282,7 +1291,7 @@
 
             <div class="swiper-slide">
               <div class="testimonial-item">
-                <img src="assets/image/testimonials/user.png" class="testimonial-img" alt="">
+                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
                 <h3>resatsa</h3>
                 <h4>Turkey</h4>
                 <h5>Buyer from Fiverr</h5>
@@ -1631,6 +1640,62 @@
         chooseTheme(THEMES[index]);
         options[index].focus();
       });
+
+      /*
+       * Welcome tour: right after loading, the switch opens and the page steps through the other two
+       * themes (forward through the day: light -> dusk -> dark -> light) and back to the saved one,
+       * so visitors see that the sky changes. Nothing is saved. Any click, tap, key or scroll ends it
+       * at once and restores the saved theme. Skipped for reduced motion and when the page opens
+       * away from the top (a #section link or a restored scroll position).
+       */
+      const TOUR_STEP = 700; // ms per theme: quick, the sun keeps gliding from one theme into the next
+      function runThemeTour() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (document.visibilityState !== "visible") return;
+        if ((location.hash && location.hash !== "#hero") || window.scrollY > window.innerHeight * 0.4) return;
+
+        const home = themeSwitch.dataset.theme;
+        const start = THEMES.indexOf(home);
+        const steps = [1, 2, 3].map((offset) => THEMES[(start + offset) % THEMES.length]); // ends on home
+        const events = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+        let timer = null;
+        let done = false;
+
+        const finish = (event) => {
+          if (done) return;
+          // Only scrolling the page counts (not a scroll inside some box)
+          if (event && event.type === "scroll" && event.target !== document && event.target !== document.documentElement) return;
+          done = true;
+          clearTimeout(timer);
+          events.forEach((name) => window.removeEventListener(name, finish, true));
+          if (themeSwitch.dataset.theme !== home) applyTheme(home); // still a tour step: animated, not saved
+          // Let main.js see the last change as part of the tour, then end it
+          setTimeout(() => themeSwitch.classList.remove("is-touring"), 0);
+          const onSwitch = event && event.target instanceof Node && themeSwitch.contains(event.target);
+          if (!onSwitch && !themeSwitch.matches(":hover")) closeSwitch();
+        };
+
+        events.forEach((name) => window.addEventListener(name, finish, { capture: true, passive: true }));
+        themeSwitch.classList.add("is-touring");
+        openSwitch();
+
+        let index = 0;
+        const next = () => {
+          if (done) return;
+          if (index >= steps.length) {
+            finish();
+            return;
+          }
+          applyTheme(steps[index]);
+          index += 1;
+          timer = setTimeout(next, index >= steps.length ? 500 : TOUR_STEP);
+        };
+        timer = setTimeout(next, 260); // let the switch open first
+      }
+
+      const startTour = () => setTimeout(runThemeTour, 400); // after the loader is gone and the page has settled
+      if (document.readyState === "complete") startTour();
+      else window.addEventListener("load", startTour, { once: true });
     })();
   </script>
 
