@@ -1653,12 +1653,16 @@
 
     const clampResumeProgress = (value) => Math.min(Math.max(value, 0), 1);
 
+    // While dragging, both heights are fixed: read them once, not on every move (each read forces a layout)
+    let resumeHeightsCache = null;
+
     const resumeCollapsedHeight = () => {
+      if (resumeHeightsCache) return resumeHeightsCache.collapsed;
       const collapsedHeight = getComputedStyle(resumeContent).getPropertyValue('--resume-collapsed-height');
       return parseFloat(collapsedHeight) || 780;
     }
 
-    const resumeExpandedHeight = () => resumeContent.scrollHeight;
+    const resumeExpandedHeight = () => (resumeHeightsCache ? resumeHeightsCache.expanded : resumeContent.scrollHeight);
 
     const refreshResumeAos = () => {
       if (typeof AOS !== 'undefined') {
@@ -1780,6 +1784,61 @@
     let resumeZipWidth = 0;
     let resumeZipSvg = null;
 
+    /*
+     * The closed chain below the slider. At rest it shows a short stretch that fades out. While the slider
+     * is held, the closed part of the resume under the cut is folded away, so the chain runs on through
+     * that space all the way down, like the rest of a real zipper still locked together; let go and it is
+     * short again. It unrolls quickly when grabbed instead of appearing all at once.
+     */
+    let zipChainParts = null;
+    let zipChainDrawn = -1;
+    let zipChainShown = ZIP_BELOW;
+    let zipChainTarget = ZIP_BELOW;
+    let zipChainFrame = null;
+    let zipChainTime = 0;
+
+    const drawZipChain = (length) => {
+      if (!zipChainParts) return;
+      const rounded = Math.round(length);
+      if (rounded === zipChainDrawn) return;
+      zipChainDrawn = rounded;
+      const { tape, stitch, teeth, fade, mask, maskFill, half, apexY } = zipChainParts;
+      const bottom = apexY + rounded;
+      const fadeLength = Math.min(42, rounded * 0.65);
+      const down = (x) => `M${x} ${apexY - 2}V${bottom}`;
+      tape.setAttribute('height', rounded);
+      stitch.setAttribute('d', `${down(half - 7.5)}${down(half + 7.5)}`);
+      teeth.forEach(([path, x]) => path.setAttribute('d', down(x)));
+      fade.setAttribute('y1', bottom - fadeLength);
+      fade.setAttribute('y2', bottom);
+      mask.setAttribute('height', bottom + 8);
+      maskFill.setAttribute('height', bottom + 8);
+    }
+
+    const unrollZipChain = (now) => {
+      zipChainFrame = null;
+      const dt = Math.min(Math.max((now - zipChainTime) / 1000, 0), 0.05);
+      zipChainTime = now;
+      zipChainShown += (zipChainTarget - zipChainShown) * (1 - Math.exp(-dt / 0.09));
+      if (Math.abs(zipChainTarget - zipChainShown) < 1) zipChainShown = zipChainTarget;
+      drawZipChain(zipChainShown);
+      if (zipChainShown !== zipChainTarget) zipChainFrame = requestAnimationFrame(unrollZipChain);
+    }
+
+    const setZipChainLength = (length) => {
+      zipChainTarget = Math.max(length, ZIP_BELOW);
+      // Growing unrolls (unless motion is reduced); shrinking (let go) follows the layout at once
+      if (zipChainTarget < zipChainShown || resumeReducedMotion.matches) {
+        if (zipChainFrame) cancelAnimationFrame(zipChainFrame);
+        zipChainFrame = null;
+        zipChainShown = zipChainTarget;
+        drawZipChain(zipChainShown);
+      } else if (!zipChainFrame && zipChainTarget !== zipChainShown) {
+        zipChainTime = performance.now();
+        zipChainFrame = requestAnimationFrame(unrollZipChain);
+      }
+    }
+
     const svgEl = (tag, attrs) => {
       const el = document.createElementNS(SVG_NS, tag);
       Object.keys(attrs).forEach((key) => el.setAttribute(key, attrs[key]));
@@ -1815,11 +1874,14 @@
       const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, focusable: 'false', 'aria-hidden': 'true' });
       svg.style.top = `${-apexY}px`;
 
+      // The closed chain fades out over its last few teeth; its length changes (see setZipChainLength),
+      // so the fade is placed in pixels, not as a share of the chain
       const defs = svgEl('defs', {});
-      const fade = svgEl('linearGradient', { id: 'resumeZipFade', x1: 0, y1: 0, x2: 0, y2: 1 });
-      fade.append(svgEl('stop', { offset: '0.35', 'stop-color': '#fff' }), svgEl('stop', { offset: '1', 'stop-color': '#000' }));
-      const mask = svgEl('mask', { id: 'resumeZipChainMask', maskContentUnits: 'objectBoundingBox' });
-      mask.append(svgEl('rect', { width: 1, height: 1, fill: 'url(#resumeZipFade)' }));
+      const fade = svgEl('linearGradient', { id: 'resumeZipFade', gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 0, y2: 1 });
+      fade.append(svgEl('stop', { offset: '0', 'stop-color': '#fff' }), svgEl('stop', { offset: '1', 'stop-color': '#000' }));
+      const mask = svgEl('mask', { id: 'resumeZipChainMask', maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse', x: 0, y: 0, width, height });
+      const maskFill = svgEl('rect', { x: 0, y: 0, width, height, fill: 'url(#resumeZipFade)' });
+      mask.append(maskFill);
       defs.append(fade, mask);
       svg.append(defs);
 
@@ -1849,18 +1911,19 @@
 
       // Below the point: the closed chain, a tooth from each side in turn, locked together and fading out
       const chain = svgEl('g', { class: 'zip-chain', mask: 'url(#resumeZipChainMask)' });
-      const down = (x) => `M${x} ${apexY - 2}V${height}`;
-      chain.append(
-        svgEl('rect', { class: 'zip-tape-fill', x: half - 10, y: apexY - 2, width: 20, height: ZIP_BELOW }),
-        svgEl('path', { class: 'zip-stitch', d: `${down(half - 7.5)}${down(half + 7.5)}`, 'stroke-width': 0.8, 'stroke-dasharray': '3 2.2' })
-      );
+      const chainTape = svgEl('rect', { class: 'zip-tape-fill', x: half - 10, y: apexY - 2, width: 20, height: ZIP_BELOW });
+      const chainStitch = svgEl('path', { class: 'zip-stitch', 'stroke-width': 0.8, 'stroke-dasharray': '3 2.2' });
+      chain.append(chainTape, chainStitch);
+      const chainTeeth = [];
       [['is-left', half - 2.5], ['is-right', half + 2.5]].forEach(([sideClass, x]) => {
-        chain.append(
-          svgEl('path', { class: `zip-teeth-edge is-chain ${sideClass}`, d: down(x), 'stroke-width': 7.2, 'stroke-dasharray': '4 2.4' }),
-          svgEl('path', { class: `zip-teeth is-chain ${sideClass}`, d: down(x), 'stroke-width': 6.6, 'stroke-dasharray': '3.4 3' })
-        );
+        const edge = svgEl('path', { class: `zip-teeth-edge is-chain ${sideClass}`, 'stroke-width': 7.2, 'stroke-dasharray': '4 2.4' });
+        const teeth = svgEl('path', { class: `zip-teeth is-chain ${sideClass}`, 'stroke-width': 6.6, 'stroke-dasharray': '3.4 3' });
+        chainTeeth.push([edge, x], [teeth, x]);
+        chain.append(edge, teeth);
       });
       svg.append(chain);
+      zipChainParts = { tape: chainTape, stitch: chainStitch, teeth: chainTeeth, fade, mask, maskFill, half, apexY };
+      zipChainDrawn = -1;
 
       // The slider at the point, with its pull tab hanging over the closed chain
       const slider = svgEl('g', { class: 'zip-slider-group' });
@@ -1899,33 +1962,44 @@
       if (resumeZipSvg) resumeZipSvg.remove();
       resumeZipSvg = svg;
       resumeZip.append(svg);
+      drawZipChain(zipChainShown);
     }
 
     /*
      * The teeth run with the cloth: opening, the closed chain runs up into the slider and the freed teeth
-     * run out along both sides; closing, the other way. They move as far as the cut moves, capped per
-     * frame so they never seem to jump backwards; big jumps (the button) skip whole teeth, which looks the same.
+     * run out along both sides; closing, the other way. The motion is timed in pixels per second (not per
+     * frame), so it looks the same on 60, 90 and 120 Hz screens, and it is kept well under half a tooth per
+     * frame, so the teeth never seem to strobe or run backwards. Teeth all look alike, so when the cut moves
+     * faster than that (a quick pull, the button), whole teeth are skipped and the teeth stop soon after the
+     * cut does, instead of running on.
      */
+    const ZIP_TEETH_SPEED = 120;   // px per second at most
+    const ZIP_TEETH_EASE = 0.09;   // seconds to close most of the gap
+    const ZIP_TEETH_LEAD = 20;     // px the teeth may lag behind before whole teeth are skipped
     let zipPhase = 0;
     let zipPhaseShown = 0;
     let zipFlowFrame = null;
+    let zipFlowTime = 0;
 
-    const flowZipTeeth = () => {
+    const flowZipTeeth = (now) => {
       zipFlowFrame = null;
+      const dt = Math.min(Math.max((now - zipFlowTime) / 1000, 0), 0.05) || (1 / 60);
+      zipFlowTime = now;
       let diff = zipPhase - zipPhaseShown;
-      const lead = 96;
-      if (Math.abs(diff) > lead) {
-        zipPhaseShown += Math.round((diff - (Math.sign(diff) * lead)) / ZIP_PERIOD) * ZIP_PERIOD;
+      if (Math.abs(diff) > ZIP_TEETH_LEAD) {
+        zipPhaseShown += Math.round((diff - (Math.sign(diff) * ZIP_TEETH_LEAD)) / ZIP_PERIOD) * ZIP_PERIOD;
         diff = zipPhase - zipPhaseShown;
       }
-      zipPhaseShown += Math.sign(diff) * Math.min(Math.abs(diff), 2.8);
+      const step = diff * (1 - Math.exp(-dt / ZIP_TEETH_EASE));
+      zipPhaseShown += Math.sign(step) * Math.min(Math.abs(step), ZIP_TEETH_SPEED * dt);
       if (Math.abs(zipPhaseShown) > ZIP_PERIOD * 1000) {
         const wrap = Math.trunc(zipPhaseShown / ZIP_PERIOD) * ZIP_PERIOD;
         zipPhaseShown -= wrap;
         zipPhase -= wrap;
       }
+      if (Math.abs(zipPhase - zipPhaseShown) <= 0.25) zipPhaseShown = zipPhase;
       resumeZip.style.setProperty('--zip-phase', zipPhaseShown.toFixed(2));
-      if (Math.abs(zipPhase - zipPhaseShown) > 0.05) {
+      if (zipPhaseShown !== zipPhase) {
         zipFlowFrame = requestAnimationFrame(flowZipTeeth);
       }
     }
@@ -1933,7 +2007,10 @@
     const moveZipTeeth = (distance) => {
       if (!distance || resumeReducedMotion.matches) return;
       zipPhase += distance;
-      if (!zipFlowFrame) zipFlowFrame = requestAnimationFrame(flowZipTeeth);
+      if (!zipFlowFrame) {
+        zipFlowTime = performance.now();
+        zipFlowFrame = requestAnimationFrame(flowZipTeeth);
+      }
     }
 
     const applyResumeProgress = (progress, shouldRefresh = false, moveTeeth = true) => {
@@ -1944,6 +2021,13 @@
       const currentHeight = collapsedHeight + ((expandedHeight - collapsedHeight) * resumeProgress);
       const hiddenBelow = Math.max(expandedHeight - currentHeight, 0);
       const isOpen = resumeProgress >= 0.999;
+      // Nothing left to reveal (a short resume, or a wide screen): no zipper, no button, just the resume
+      const fits = expandedHeight <= collapsedHeight + 24;
+      if (resumeContent.classList.contains('resume-fits') !== fits) {
+        resumeContent.classList.toggle('resume-fits', fits);
+        resumeHandle.tabIndex = fits ? -1 : 0;
+        resumeHandle.setAttribute('aria-hidden', fits ? 'true' : 'false');
+      }
 
       if (moveTeeth && resumeDrawnHeight) {
         moveZipTeeth(currentHeight - resumeDrawnHeight);
@@ -1956,6 +2040,7 @@
       resumeContent.style.setProperty('--resume-drag-layout-height', `${expandedHeight}px`);
       resumeContent.style.setProperty('--resume-drag-clip-bottom', `${hiddenBelow}px`);
       resumeZip.style.setProperty('--zip-shift', `${hiddenBelow}px`);
+      setZipChainLength(isDraggingResume ? hiddenBelow + ZIP_BELOW : ZIP_BELOW);
 
       resumeContent.classList.toggle('resume-collapsed', resumeProgress <= 0.001);
       resumeContent.classList.toggle('resume-expanded', isOpen);
@@ -1999,57 +2084,102 @@
     }
 
     /*
-     * Dragging the slider. Moving the finger (or pointer) to the bottom of the screen opens the resume all
-     * the way, to the top closes it, in proportion on the way, so one pull does it on any screen size.
+     * Dragging the slider. A short, comfortable pull (about a third of the screen, at most 300px) runs the
+     * zipper from closed to open, at one steady rate, so there is no need to drag all the way to the top or
+     * bottom of the screen. If the slider is grabbed so close to an edge that this pull doesn't fit, it goes
+     * faster to match, so the end still lands at the edge at the latest.
+     * Near an edge, where a finger or touchpad runs out of room, holding there keeps it going to the end.
      * Meanwhile the page scrolls so the point of the cut stays in a steady place: it starts where it was
      * grabbed and eases to the middle of the screen, never running off the top or bottom.
+     * Pointer moves only record where the pointer is; the work happens once per frame.
      */
-    const RESUME_DRAG_MARGIN = 24;       // the finger can't quite reach the very edge of the screen
+    const RESUME_EDGE_ZONE = () => Math.min(Math.max(window.innerHeight * 0.08, 36), 72);
+    const RESUME_TRAVEL = () => Math.min(Math.max(window.innerHeight * 0.32, 170), 300); // px from closed to open
+    const RESUME_MIN_ROOM = () => window.innerHeight * 0.12; // so a pull from right by an edge is never twitchy
+    const RESUME_EDGE_SPEED = 1.1;       // share of the resume opened (or closed) per second while held at an edge
+    const RESUME_SNAP = 0.05;            // let go this close to open or closed and it finishes the job
     let resumeStartProgress = 0;
-    let resumeTravelDown = 1;
-    let resumeTravelUp = 1;
     let resumeEdgeOffset = 0;            // where the point was when grabbed, relative to the middle of the screen
     let resumeSettle = 1;                // 1 = still where it was grabbed, 0 = settled in the middle (and stays)
+    let resumeLastY = 0;                 // pointer position the progress was last worked out for
+    let resumeDirection = 0;             // last way the pointer went: 1 down, -1 up
+    let resumeDragFrame = null;
+    let resumeDragTime = 0;
 
     const zipPointY = () => resumeZip.getBoundingClientRect().top;
 
-    const dragResumeToPointer = () => {
+    const stepResumeDrag = (now) => {
+      resumeDragFrame = null;
+      if (!isDraggingResume) return;
+      const dt = Math.min(Math.max((now - resumeDragTime) / 1000, 0), 0.05);
+      resumeDragTime = now;
+
       const collapsedHeight = resumeCollapsedHeight();
       const expandedHeight = resumeExpandedHeight();
       if (expandedHeight <= collapsedHeight) return;
 
-      const moved = resumePointerY - resumeGrabY;
-      const progress = moved >= 0
-        ? resumeStartProgress + ((moved / resumeTravelDown) * (1 - resumeStartProgress))
-        : resumeStartProgress + ((moved / resumeTravelUp) * resumeStartProgress);
+      const zone = RESUME_EDGE_ZONE();
+      const bottomEdge = window.innerHeight - zone;
+      const topEdge = zone;
+      const minRoom = RESUME_MIN_ROOM();
+      const rate = 1 / RESUME_TRAVEL();
+      const y = resumePointerY;
+      const dy = y - resumeLastY;
+      let progress = resumeProgress;
+
+      if (dy > 0) {
+        progress += Math.min(dy * Math.max(rate, (1 - progress) / Math.max(bottomEdge - resumeLastY, minRoom)), 1 - progress);
+      } else if (dy < 0) {
+        progress -= Math.min(-dy * Math.max(rate, progress / Math.max(resumeLastY - topEdge, minRoom)), progress);
+      }
+      if (Math.abs(dy) >= 0.5) resumeDirection = Math.sign(dy);
+      resumeLastY = y;
+
+      // Held at the edge it was pulled toward: keep going, so the end can always be reached
+      const atBottom = y >= bottomEdge && resumeDirection > 0 && y > resumeGrabY;
+      const atTop = y <= topEdge && resumeDirection < 0 && y < resumeGrabY;
+      if (atBottom) progress = Math.min(progress + (RESUME_EDGE_SPEED * dt), 1);
+      if (atTop) progress = Math.max(progress - (RESUME_EDGE_SPEED * dt), 0);
+
+      if (progress > 0.9995) progress = 1;
+      if (progress < 0.0005) progress = 0;
       applyResumeProgress(progress);
 
       const currentHeight = collapsedHeight + ((expandedHeight - collapsedHeight) * resumeProgress);
       resumeSettle = Math.min(resumeSettle, Math.max(0, 1 - (Math.abs(resumeProgress - resumeStartProgress) / 0.15)));
       const targetY = (window.innerHeight * 0.5) + (resumeEdgeOffset * resumeSettle);
-      window.scrollTo(0, clampPageScroll(resumeContentTop + currentHeight - targetY));
+      const scrollTarget = clampPageScroll(resumeContentTop + currentHeight - targetY);
+      if (Math.abs(scrollTarget - window.scrollY) >= 0.5) window.scrollTo(0, scrollTarget);
+
+      if ((atBottom && resumeProgress < 1) || (atTop && resumeProgress > 0)) scheduleResumeDrag();
+    }
+
+    const scheduleResumeDrag = () => {
+      if (!resumeDragFrame) resumeDragFrame = requestAnimationFrame(stepResumeDrag);
     }
 
     resumeHandle.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (isDraggingResume) return;
 
       event.preventDefault();
       isDraggingResume = true;
       didDragResume = false;
       resumeGrabY = event.clientY;
       resumePointerY = event.clientY;
+      resumeLastY = event.clientY;
+      resumeDirection = 0;
       resumeStartProgress = resumeProgress;
-      // Room to move: from the grab to the screen edge, but never so little that the pull becomes twitchy
-      const minTravel = window.innerHeight * 0.3;
-      resumeTravelDown = Math.max(window.innerHeight - event.clientY - RESUME_DRAG_MARGIN, minTravel);
-      resumeTravelUp = Math.max(event.clientY - RESUME_DRAG_MARGIN, minTravel);
       resumeEdgeOffset = zipPointY() - (window.innerHeight * 0.5);
       resumeSettle = 1;
       resumeContentTop = resumeContent.getBoundingClientRect().top + window.scrollY;
-      resumeHandle.setPointerCapture(event.pointerId);
+      resumeHeightsCache = { collapsed: resumeCollapsedHeight(), expanded: resumeExpandedHeight() };
+      resumeDragTime = performance.now();
+      try { resumeHandle.setPointerCapture(event.pointerId); } catch (error) { /* pointer already gone */ }
       resumeZip.classList.add('is-grabbed');
       resumeContent.classList.add('resume-dragging');
       document.body.classList.add('resume-zipper-dragging');
+      applyResumeProgress(resumeProgress, false, false);
       if (window.getSelection) {
         window.getSelection().removeAllRanges();
       }
@@ -2063,17 +2193,28 @@
       resumePointerY = event.clientY;
       if (!didDragResume && Math.abs(event.clientY - resumeGrabY) > 3) {
         didDragResume = true;
+        resumeLastY = resumeGrabY;
       }
 
       if (didDragResume) {
-        dragResumeToPointer();
+        scheduleResumeDrag();
       }
     });
 
     const finishResumeDrag = (event) => {
       if (!isDraggingResume) return;
 
+      if (didDragResume) {
+        // take in the last bit of movement before letting go
+        if (resumeDragFrame) cancelAnimationFrame(resumeDragFrame);
+        stepResumeDrag(performance.now());
+      }
       isDraggingResume = false;
+      if (resumeDragFrame) {
+        cancelAnimationFrame(resumeDragFrame);
+        resumeDragFrame = null;
+      }
+      resumeHeightsCache = null;
       if (resumeHandle.hasPointerCapture(event.pointerId)) {
         resumeHandle.releasePointerCapture(event.pointerId);
       }
@@ -2081,11 +2222,19 @@
       // The cut is already where it should stay: settle the layout to it without the height animation
       resumeContent.classList.add('resume-settling');
       resumeContent.classList.remove('resume-dragging');
+      setZipChainLength(ZIP_BELOW);
       resumeZip.classList.remove('is-grabbed');
       document.body.classList.remove('resume-zipper-dragging');
       void resumeContent.offsetHeight;
       restoreResumeScrollAnchoring();
-      requestAnimationFrame(() => resumeContent.classList.remove('resume-settling'));
+      requestAnimationFrame(() => {
+        resumeContent.classList.remove('resume-settling');
+        // Let go almost open (or almost closed): finish it, with the usual animation
+        if (didDragResume && resumeProgress > 0 && resumeProgress < 1) {
+          if (resumeProgress >= 1 - RESUME_SNAP) applyResumeProgress(1, true);
+          else if (resumeProgress <= RESUME_SNAP) applyResumeProgress(0, true);
+        }
+      });
 
       if (!didDragResume && event.type === 'pointerup') {
         hintResumeZip();
@@ -2146,10 +2295,16 @@
       zipHintObserver.observe(resumeHandle);
     }
 
+    // Phone browsers resize the window as their toolbars slide in and out while scrolling (and dragging):
+    // only a change of width needs the columns rebuilt
+    let resumeLayoutWidth = window.innerWidth;
     window.addEventListener('resize', () => {
-      balanceResumeSections();
+      if (window.innerWidth !== resumeLayoutWidth) {
+        resumeLayoutWidth = window.innerWidth;
+        if (!isDraggingResume) balanceResumeSections();
+      }
       updateResumeZipShape();
-      applyResumeProgress(resumeProgress, false, false);
+      if (!isDraggingResume) applyResumeProgress(resumeProgress, false, false);
     });
 
     window.addEventListener('load', () => {

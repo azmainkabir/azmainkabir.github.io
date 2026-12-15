@@ -2302,6 +2302,18 @@ main > section:nth-of-type(even)::after {
   clip-path: none;
 }
 
+/* The whole resume fits in the preview: show it as it is, with nothing to unzip (main.js sets this) */
+.resume .resume-content.resume-fits {
+  max-height: none;
+  clip-path: none;
+}
+
+.resume .resume-content.resume-fits::after,
+.resume .resume-content.resume-fits + .resume-zip,
+.resume .resume-content.resume-fits ~ .resume-action-wrap {
+  display: none;
+}
+
 .resume .resume-content.resume-dragging {
   --zip-v-bottom: var(--resume-drag-clip-bottom, 0px);
   max-height: var(--resume-drag-layout-height, var(--resume-expanded-height, var(--resume-current-height)));
