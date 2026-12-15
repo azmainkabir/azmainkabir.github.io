@@ -709,37 +709,77 @@ body.dusk-mode #hero .hero-aurora-clip {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 16px 32px rgba(69, 80, 91, 0.14);
 }
 
+/* One quiet, flat strip holding the whole row, with a "Focus" label: a single shared panel reads as
+   information, not as a set of buttons (no pill shape, border glow, shadow or hover) */
 #hero .tech-stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  max-width: 620px;
+  align-items: center;
+  gap: 6px 16px;
+  width: fit-content;
+  max-width: 100%;
   margin-top: 22px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
-/* Dot + text are centred as one group with equal padding on both sides;
-   line-height 1 puts Poppins capitals exactly in the vertical middle */
+#hero .tech-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #0563bb;
+  font-family: "Poppins", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* the thin divider between the label and the skills */
+#hero .tech-label::after {
+  content: "";
+  width: 1px;
+  height: 14px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+/* Narrow screens: the skills wrap, so the label sits on its own line above them, like a small heading */
+@media (max-width: 767px) {
+  #hero .tech-stack {
+    gap: 8px 16px;
+    padding: 10px 14px 11px;
+  }
+  #hero .tech-label {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  #hero .tech-label::after {
+    display: none;
+  }
+}
+
+/* A plain line of skills, each led by a small dot: no box, border or shadow, so nothing about it looks
+   pressable next to the real buttons above. line-height 1 puts Poppins capitals in the vertical middle */
 #hero .tech-chip {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 7px;
-  min-height: 28px;
-  padding: 0 12px;
+  padding: 2px 0;
   line-height: 1;
-  border: 1px solid rgba(5, 99, 187, 0.16);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(239, 248, 255, 0.28)),
-    rgba(255, 255, 255, 0.24);
   color: #234356;
   font-family: "Poppins", sans-serif;
   font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(8px);
+  cursor: default;
 }
 
 #hero .tech-chip::before {
@@ -1425,6 +1465,10 @@ body.dusk-mode #hero .hero-aurora-clip {
   #hero .social-links {
     justify-content: center;
   }
+  #hero .tech-stack {
+    margin-left: auto;
+    margin-right: auto;
+  }
   #hero h1 {
     font-size: 32px;
     line-height: 36px;
@@ -1641,10 +1685,16 @@ main > section:nth-of-type(even)::after {
 }
 
 .about .content ul i {
-  font-size: 16px;
-  margin-right: 5px;
+  /* plain label icons (what each line is), kept quiet so they don't read as buttons */
+  display: inline-block;
+  width: 1.15em;
+  font-size: 15px;
+  margin-right: 6px;
   color: #0563bb;
+  opacity: 0.75;
   line-height: 0;
+  text-align: center;
+  pointer-events: none;
 }
 
 .about .content p:last-child {
@@ -4145,12 +4195,15 @@ body.dark-mode #hero .hero-button.secondary:focus {
 }
 
 body.dark-mode #hero .tech-chip {
-  background:
-    linear-gradient(180deg, rgba(22, 34, 45, 0.82), rgba(8, 14, 22, 0.5)),
-    rgba(10, 18, 27, 0.34);
-  border-color: rgba(128, 216, 255, 0.2);
   color: #b9d8e3;
-  box-shadow: inset 0 0 0 1px rgba(128, 216, 255, 0.06);
+}
+
+body.dark-mode #hero .tech-stack {
+  background: rgba(10, 18, 27, 0.42);
+}
+
+body.dark-mode #hero .tech-label {
+  color: #80d8ff;
 }
 
 body.dark-mode #hero .tech-chip::before {
@@ -6357,11 +6410,15 @@ body.dusk-mode #hero .hero-button.secondary:focus {
 }
 
 body.dusk-mode #hero .tech-chip {
-  background: linear-gradient(180deg, rgba(59, 29, 48, 0.82), rgba(32, 14, 25, 0.5)),
-    rgba(38, 16, 30, 0.34);
-  border-color: rgba(237, 146, 174, 0.2);
-  color: rgb(227, 185, 198);
-  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.06);
+  color: rgb(239, 205, 215);
+}
+
+body.dusk-mode #hero .tech-stack {
+  background: rgba(38, 16, 30, 0.42);
+}
+
+body.dusk-mode #hero .tech-label {
+  color: #ffc59e;
 }
 
 body.dusk-mode #hero .tech-chip::before {
