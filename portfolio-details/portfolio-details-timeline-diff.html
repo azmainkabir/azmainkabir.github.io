@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>Timeline Diff | Project Details</title>
+  <meta content="A Grafana panel for comparing task timelines across builds, releases, devices, and test runs." name="description">
+
+  <link href="../assets/icon/favicon.ico" rel="icon">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+  <link href="../assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="../assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="../assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="dark-mode">
+  <script>
+    (() => {
+      let theme = localStorage.getItem("theme");
+      if (!["light", "dusk", "dark"].includes(theme)) theme = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      [document.documentElement, document.body].forEach((el) => {
+        el.classList.toggle("dark-mode", theme !== "light");
+        el.classList.toggle("dusk-mode", theme === "dusk");
+      });
+    })();
+  </script>
+
+  <main id="main">
+    <section id="portfolio-details" class="portfolio-details">
+      <div class="container">
+        <div class="row gy-4">
+          <div class="col-lg-8">
+            <div class="portfolio-details-slider swiper-container">
+              <div class="swiper-wrapper align-items-center">
+                <div class="swiper-slide">
+                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-compare.png" alt="Timeline Diff comparing three camera app builds, with a tooltip showing a 380 millisecond regression in NoiseReduction.apply">
+                  <p class="portfolio-slide-caption">Compare mode aligns multiple runs and measures each step against the first selected run.</p>
+                </div>
+                <div class="swiper-slide">
+                  <img src="https://raw.githubusercontent.com/azmainkabir/timeline-diff/main/src/img/screenshot-single.png" alt="Timeline Diff single-run view with two marks measuring 520 milliseconds around NoiseReduction.apply">
+                  <p class="portfolio-slide-caption">Single-run mode uses draggable marks to measure elapsed time between any two points.</p>
+                </div>
+              </div>
+              <div class="swiper-pagination"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="portfolio-info">
+              <h3>Project Information</h3>
+              <ul>
+                <li><strong>Category</strong>: Software Engineering · Observability</li>
+                <li><strong>Type</strong>: Grafana panel plugin</li>
+                <li><strong>Project Year</strong>: 2025</li>
+                <li><strong>Stack</strong>: TypeScript, React, Grafana SDK, Playwright</li>
+                <li><strong>Requirements</strong>: Grafana 13.2+</li>
+                <li><strong>License</strong>: Apache-2.0</li>
+                <li><strong>Source</strong>: <a href="https://github.com/azmainkabir/timeline-diff" target="_blank" rel="noopener noreferrer">View on GitHub <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li>
+              </ul>
+            </div>
+            <div class="portfolio-description">
+              <h2>Find performance regressions step by step</h2>
+              <p>Timeline Diff turns task-level timing data into an interactive comparison. It aligns builds, releases, devices, or test runs at a shared origin so a slower step is visible immediately—not buried in aggregate duration.</p>
+              <h3>Key capabilities</h3>
+              <ul class="portfolio-feature-list">
+                <li>Compares any number of runs with the first selection as the reference.</li>
+                <li>Shows absolute and percentage duration changes in contextual tooltips.</li>
+                <li>Measures arbitrary intervals with persistent timeline marks.</li>
+                <li>Supports search, regex matching, sorting, color mapping, data links, and drag-to-zoom.</li>
+                <li>Works with app traces, CI/CD pipelines, ETL jobs, and request spans.</li>
+              </ul>
+              <h3>Engineering highlights</h3>
+              <p>Built on current Grafana plugin tooling and APIs, the panel replaces unmaintained support code with local utilities while preserving compatible option keys for existing dashboards. Playwright end-to-end coverage verifies the production interaction flow.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="preloader"></div>
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <script src="../assets/vendor/aos/aos.js"></script>
+  <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="../assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="../assets/vendor/php-email-form/validate.js"></script>
+  <script src="../assets/vendor/purecounter/purecounter.js"></script>
+  <script src="../assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="../assets/vendor/typed.js/typed.min.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+
+</html>
