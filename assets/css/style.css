@@ -3927,33 +3927,74 @@ body.dark-mode #hero::after {
     radial-gradient(circle at 18% 24%, rgba(0, 220, 209, 0.2) 0 2px, transparent 3px),
     radial-gradient(circle at 34% 58%, rgba(128, 216, 255, 0.18) 0 2px, transparent 3px),
     radial-gradient(circle at 70% 28%, rgba(255, 204, 77, 0.12) 0 2px, transparent 3px),
-    linear-gradient(118deg, transparent 0 18%, rgba(128, 216, 255, 0.07) 18.2%, transparent 18.6% 100%),
-    linear-gradient(28deg, transparent 0 56%, rgba(0, 220, 209, 0.07) 56.2%, transparent 56.6% 100%),
-    radial-gradient(circle at 20% 25%, rgba(0, 220, 209, 0.1), transparent 28%),
-    radial-gradient(circle at 76% 18%, rgba(255, 204, 77, 0.06), transparent 24%);
+    /* soft glows: eased falloff over many stops so no circular edge shows on the dark sky */
+    radial-gradient(ellipse 34% 42% at 20% 25%, rgba(0, 220, 209, 0.1) 0%, rgba(0, 220, 209, 0.085) 14%, rgba(0, 220, 209, 0.06) 30%, rgba(0, 220, 209, 0.035) 48%, rgba(0, 220, 209, 0.016) 66%, rgba(0, 220, 209, 0.005) 84%, rgba(0, 220, 209, 0) 100%),
+    radial-gradient(ellipse 30% 36% at 76% 18%, rgba(255, 204, 77, 0.06) 0%, rgba(255, 204, 77, 0.04) 25%, rgba(255, 204, 77, 0.018) 55%, rgba(255, 204, 77, 0.005) 80%, rgba(255, 204, 77, 0) 100%);
 }
 
+/* Dark mode aurora: wider and taller, a little faster, richer colour */
 body.dark-mode #hero .hero-aurora {
-  opacity: 0.78;
-  filter: blur(18px) saturate(1.48);
+  top: -14%;
+  right: -10%;
+  width: min(1200px, 82vw);
+  height: min(600px, 50vh); /* lower edge fades out above the peak (~35% down the screen) */
+  opacity: 1;
+  filter: blur(16px) saturate(2) brightness(1.2); /* less brightness so pinks stay pink instead of washing out */
+  animation-duration: 5.6s;
+  /* Every edge fades out softly inside the ribbons' oval outline, so no curved border shows on the left.
+     The two masks multiply (intersect): fade above the peak, and a soft oval (which also fades the left side). */
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0 50%, rgba(0, 0, 0, 0.72) 62%, rgba(0, 0, 0, 0.26) 76%, transparent 90%),
+    radial-gradient(ellipse 52% 62% at 54% 34%, #000 0 52%, rgba(0, 0, 0, 0.78) 64%, rgba(0, 0, 0, 0.44) 77%, rgba(0, 0, 0, 0.14) 89%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, #000 0 50%, rgba(0, 0, 0, 0.72) 62%, rgba(0, 0, 0, 0.26) 76%, transparent 90%),
+    radial-gradient(ellipse 52% 62% at 54% 34%, #000 0 52%, rgba(0, 0, 0, 0.78) 64%, rgba(0, 0, 0, 0.44) 77%, rgba(0, 0, 0, 0.14) 89%, transparent 100%);
+  mask-composite: intersect;
+}
+
+body.dark-mode #hero .hero-aurora::before {
+  animation-duration: 4.3s;
+}
+
+body.dark-mode #hero .hero-aurora::after {
+  animation-duration: 6s;
+}
+
+/* Phones/tablets: same area as the original aurora so it stays clear of the stacked text */
+@media (max-width: 992px) {
+  body.dark-mode #hero .hero-aurora {
+    top: -8%;
+    right: -28%;
+    width: 98vw;
+    height: 34vh;
+    opacity: 0.85;
+  }
 }
 
 body.dark-mode #hero .hero-aurora::before {
   background:
-    linear-gradient(96deg, transparent 12%, rgba(107, 255, 202, 0.14) 24%, rgba(93, 222, 255, 0.7) 34%, rgba(183, 255, 219, 0.54) 43%, rgba(177, 126, 255, 0.28) 50%, transparent 60%),
-    linear-gradient(108deg, transparent 18%, rgba(230, 132, 255, 0.28) 25%, rgba(37, 255, 183, 0.58) 34%, rgba(88, 204, 255, 0.46) 48%, transparent 64%),
-    linear-gradient(82deg, transparent 40%, rgba(174, 255, 214, 0.56) 50%, rgba(255, 221, 116, 0.28) 56%, rgba(64, 196, 255, 0.5) 64%, transparent 80%),
-    linear-gradient(118deg, transparent 46%, rgba(166, 118, 255, 0.32) 58%, rgba(94, 255, 202, 0.22) 68%, transparent 82%),
-    radial-gradient(ellipse at 78% 10%, rgba(162, 255, 218, 0.4), transparent 34%),
-    radial-gradient(ellipse at 86% 34%, rgba(89, 201, 255, 0.42), transparent 38%),
-    radial-gradient(ellipse at 72% 54%, rgba(215, 135, 255, 0.28), transparent 32%);
+    /* pink glow through the middle so the centre is not all green */
+    radial-gradient(ellipse 22% 30% at 52% 30%, rgba(255, 105, 200, 0.46), transparent 100%),
+    radial-gradient(ellipse 18% 24% at 62% 42%, rgba(240, 110, 235, 0.34), transparent 100%),
+    linear-gradient(96deg, transparent 12%, rgba(107, 255, 202, 0.19) 24%, rgba(93, 222, 255, 0.94) 34%, rgba(183, 255, 219, 0.73) 43%, rgba(177, 126, 255, 0.38) 50%, transparent 60%),
+    linear-gradient(108deg, transparent 18%, rgba(230, 132, 255, 0.38) 25%, rgba(37, 255, 183, 0.78) 34%, rgba(88, 204, 255, 0.62) 48%, transparent 64%),
+    linear-gradient(82deg, transparent 40%, rgba(174, 255, 214, 0.76) 50%, rgba(255, 221, 116, 0.38) 56%, rgba(64, 196, 255, 0.68) 64%, transparent 80%),
+    linear-gradient(118deg, transparent 46%, rgba(166, 118, 255, 0.43) 58%, rgba(94, 255, 202, 0.3) 68%, transparent 82%),
+    radial-gradient(ellipse at 78% 10%, rgba(162, 255, 218, 0.54), transparent 34%),
+    radial-gradient(ellipse at 86% 34%, rgba(89, 201, 255, 0.57), transparent 38%),
+    radial-gradient(ellipse at 72% 54%, rgba(215, 135, 255, 0.38), transparent 32%),
+    radial-gradient(ellipse at 90% 20%, rgba(255, 110, 205, 0.5), transparent 40%),
+    radial-gradient(ellipse at 96% 46%, rgba(235, 100, 230, 0.4), transparent 36%);
 }
 
 body.dark-mode #hero .hero-aurora::after {
   background:
-    repeating-linear-gradient(96deg, transparent 0 42px, rgba(190, 255, 220, 0.2) 54px, rgba(81, 208, 255, 0.34) 72px, rgba(199, 130, 255, 0.22) 84px, transparent 108px),
-    linear-gradient(92deg, transparent 18%, rgba(124, 255, 214, 0.5) 36%, rgba(119, 201, 255, 0.4) 52%, rgba(255, 180, 220, 0.22) 62%, transparent 74%),
-    radial-gradient(ellipse at 82% 24%, rgba(255, 228, 128, 0.26), transparent 36%);
+    radial-gradient(ellipse 20% 26% at 56% 26%, rgba(255, 125, 210, 0.3), transparent 100%),
+    repeating-linear-gradient(96deg, transparent 0 42px, rgba(190, 255, 220, 0.27) 54px, rgba(81, 208, 255, 0.46) 72px, rgba(199, 130, 255, 0.3) 84px, transparent 108px),
+    linear-gradient(92deg, transparent 18%, rgba(124, 255, 214, 0.68) 36%, rgba(119, 201, 255, 0.54) 52%, rgba(255, 180, 220, 0.3) 62%, transparent 74%),
+    radial-gradient(ellipse at 82% 24%, rgba(255, 228, 128, 0.35), transparent 36%),
+    radial-gradient(ellipse at 88% 34%, rgba(255, 120, 215, 0.38), transparent 40%);
 }
 
 body.dark-mode #hero h1,
@@ -5447,4 +5488,119 @@ body.dark-mode .dark-mode-button:focus {
   #hero .tech-panel-title {
     display: none;
   }
+}
+
+/*--------------------------------------------------------------
+# Hero night sky (dark mode): canvas with stars, aurora and meteors
+--------------------------------------------------------------*/
+#hero .hero-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.8s ease;
+  /* mask-image (mountain cut-out) and background-image (Milky Way) are set from main.js */
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+body.dark-mode #hero .hero-sky.is-on {
+  opacity: 1;
+}
+
+/* The original decorative rays (#hero::after) and their travelling dots (.hero-signal) stay on top of the night sky */
+
+/* Page-wide sky: fixed behind everything (z-index -1), visible through the sections in dark mode */
+.page-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+body.dark-mode .page-sky.is-on {
+  opacity: 1;
+}
+
+/* Same section colours as before, made slightly see-through so the stars show behind them */
+body.dark-mode main > section {
+  background: linear-gradient(180deg, rgba(30, 30, 30, 0.62) 0%, rgba(24, 32, 39, 0.62) 100%);
+}
+
+body.dark-mode main > section.section-bg {
+  background: linear-gradient(180deg, rgba(24, 31, 37, 0.68) 0%, rgba(21, 25, 31, 0.68) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-sky {
+    transition: none;
+  }
+}
+
+/* Keep decorative animations paused while the page is still loading (smooth spinner) */
+body:not(.is-loaded) #hero .hero-aurora,
+body:not(.is-loaded) #hero .hero-aurora::before,
+body:not(.is-loaded) #hero .hero-aurora::after,
+body:not(.is-loaded) #hero .hero-signal,
+body:not(.is-loaded) main > section::after {
+  animation-play-state: paused;
+}
+
+
+/* Dark mode: the two original rays (moved out of #hero::after) slowly brighten and dim.
+   Opacity only, so it stays cheap; the green glow and dots in #hero::after stay still. */
+#hero .hero-rays {
+  display: none;
+}
+
+body.dark-mode #hero .hero-rays {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(118deg, transparent 0 18%, rgba(128, 216, 255, 0.07) 18.2%, transparent 18.6% 100%),
+    linear-gradient(28deg, transparent 0 56%, rgba(0, 220, 209, 0.07) 56.2%, transparent 56.6% 100%);
+  animation: heroRaysBreathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes heroRaysBreathe {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+body:not(.is-loaded) #hero .hero-rays {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.dark-mode #hero .hero-rays {
+    animation: none;
+  }
+}
+
+/* Hero scrolled out of view: freeze its CSS animations (resumes where it left off) */
+#hero.is-offscreen .hero-rays,
+#hero.is-offscreen .hero-aurora,
+#hero.is-offscreen .hero-aurora::before,
+#hero.is-offscreen .hero-aurora::after,
+#hero.is-offscreen .hero-signal {
+  animation-play-state: paused;
 }

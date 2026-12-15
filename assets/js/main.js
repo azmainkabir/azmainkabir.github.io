@@ -158,6 +158,19 @@
     });
   }
 
+  // Decorative animations (aurora, glowing dots) stay paused until loading is done, so the spinner stays smooth
+  const markPageLoaded = () => document.body.classList.add('is-loaded');
+  if (document.readyState === 'complete') markPageLoaded();
+  else window.addEventListener('load', markPageLoaded, { once: true });
+
+  // Pause the hero's CSS animations (aurora, rays, moving dots) while the hero is scrolled out of view
+  const heroForPause = select('#hero');
+  if (heroForPause && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      heroForPause.classList.toggle('is-offscreen', !entries[0].isIntersecting);
+    }).observe(heroForPause);
+  }
+
   /**
    * Hero interactive console
    */
@@ -2139,6 +2152,427 @@
 
     renderCareer();
   }
+
+  /**
+   * Night sky (dark mode only), tuned to stay light:
+   * - stars are tiny pre-rendered soft sprites; each one brightens and fades very slowly (8–20s)
+   * - idle redraws run at 20–25fps (smooth for the twinkle); full frame rate only while a meteor is flying
+   * - nothing runs in light mode, in a background tab, or for a sky that is off screen
+   * - nothing is set up until the page has loaded and the browser is idle, so the loading spinner stays smooth
+   * Hero: stars, Milky Way haze and a meteor shower, hidden behind the mountain in the photo
+   * (the aurora is the original CSS one, made more intense in style.css).
+   * Rest of the page: a dimmer fixed starfield with an occasional shooting star, behind the sections.
+   */
+  const startNightSky = () => {
+  const skyHero = select('#hero');
+  const heroSkyCanvas = select('#hero .hero-sky');
+  if (skyHero && heroSkyCanvas && heroSkyCanvas.getContext) {
+    const TAU = Math.PI * 2;
+    const skyReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const skyIsDark = () => document.body.classList.contains('dark-mode');
+    const rand = (min, max) => min + (Math.random() * (max - min));
+    const smoothstep = (edge0, edge1, value) => {
+      const t = Math.min(Math.max((value - edge0) / (edge1 - edge0), 0), 1);
+      return t * t * (3 - (2 * t));
+    };
+    const onIdle = (callback) => {
+      if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 2000 });
+      else setTimeout(callback, 600);
+    };
+
+    // ---- Shared: soft star sprites (bright core, quick falloff, faint halo) in a few star colours
+    const starSprites = ['255,255,255', '214,228,255', '255,238,214', '196,214,255'].map((tint) => {
+      const sprite = document.createElement('canvas');
+      sprite.width = 32;
+      sprite.height = 32;
+      const spriteCtx = sprite.getContext('2d');
+      const glow = spriteCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      glow.addColorStop(0, `rgba(${tint},1)`);
+      glow.addColorStop(0.1, `rgba(${tint},0.85)`);
+      glow.addColorStop(0.25, `rgba(${tint},0.22)`);
+      glow.addColorStop(0.55, `rgba(${tint},0.05)`);
+      glow.addColorStop(1, `rgba(${tint},0)`);
+      spriteCtx.fillStyle = glow;
+      spriteCtx.fillRect(0, 0, 32, 32);
+      return sprite;
+    });
+
+    // Many faint stars, few bright ones, like real star magnitudes. Normalized positions = no reshuffle on resize.
+    const makeStars = (count, verticalSkew) => Array.from({ length: count }, () => {
+      const magnitude = Math.pow(Math.random(), 2.8);
+      const tint = Math.random();
+      return {
+        fx: Math.random(),
+        fy: Math.pow(Math.random(), verticalSkew),
+        size: 3.5 + (magnitude * 10),
+        alpha: 0.3 + (magnitude * 0.7),
+        sprite: starSprites[tint < 0.62 ? 0 : (tint < 0.8 ? 1 : (tint < 0.93 ? 2 : 3))],
+        speed: rand(2.2, 4.4), // one blink every ~1.4–2.9s
+        phase: rand(0, TAU)
+      };
+    });
+
+    const drawStars = (ctx, stars, count, width, spanHeight, time, still, dim) => {
+      for (let i = 0; i < count; i += 1) {
+        const star = stars[i];
+        const breath = still ? 0 : 0.5 + (0.5 * Math.sin((time * star.speed) + star.phase));
+        const alpha = star.alpha * dim * (1 - breath); // fades fully out at the bottom of each blink, then glows back
+        if (alpha < 0.01) continue; // invisible this frame: skip the draw
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(star.sprite, (star.fx * width) - (star.size / 2), (star.fy * spanHeight) - (star.size / 2), star.size, star.size);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    // ---- Shared: meteors from one radiant (upper right), heading down-left, with a glowing head and tapering tail
+    const createMeteorShower = ({ minGap, maxGap, burstChance, xRange, yRange, fireballChance }) => {
+      let meteors = [];
+      let nextAt = performance.now() + rand(minGap * 0.4, minGap);
+      return {
+        reset(now) {
+          meteors = [];
+          nextAt = now + rand(minGap * 0.4, minGap);
+        },
+        isActive(now) {
+          return meteors.length > 0 || now >= nextAt;
+        },
+        draw(ctx, now, width, spanHeight) {
+          if (now >= nextAt) {
+            const fireball = Math.random() < fireballChance;
+            const heading = (148 + rand(-7, 7)) * (Math.PI / 180);
+            const speed = rand(700, 1250) * Math.min(1.4, Math.max(0.6, width / 1400));
+            meteors.push({
+              x: rand(xRange[0], xRange[1]) * width,
+              y: rand(yRange[0], yRange[1]) * spanHeight,
+              vx: Math.cos(heading) * speed,
+              vy: Math.sin(heading) * speed,
+              length: fireball ? rand(220, 340) : rand(90, 200),
+              width: fireball ? rand(2, 2.8) : rand(1, 1.8),
+              life: fireball ? rand(1.1, 1.6) : rand(0.55, 1.05),
+              born: now,
+              color: fireball ? '190,255,215' : (Math.random() < 0.5 ? '255,255,255' : '210,230,255')
+            });
+            nextAt = now + (Math.random() < burstChance ? rand(120, 420) : rand(minGap, maxGap));
+          }
+
+          meteors = meteors.filter((meteor) => (now - meteor.born) / 1000 < meteor.life);
+          ctx.lineCap = 'round';
+          meteors.forEach((meteor) => {
+            const age = (now - meteor.born) / 1000;
+            const progress = age / meteor.life;
+            const headX = meteor.x + (meteor.vx * age);
+            const headY = meteor.y + (meteor.vy * age);
+            const fade = Math.min(1, progress / 0.12) * (1 - smoothstep(0.55, 1, progress));
+            const speed = Math.hypot(meteor.vx, meteor.vy);
+            const tail = meteor.length * Math.min(1, (age * 6) + 0.2);
+            const tailX = headX - ((meteor.vx / speed) * tail);
+            const tailY = headY - ((meteor.vy / speed) * tail);
+
+            const trail = ctx.createLinearGradient(headX, headY, tailX, tailY);
+            trail.addColorStop(0, `rgba(${meteor.color},${(0.95 * fade).toFixed(3)})`);
+            trail.addColorStop(0.25, `rgba(${meteor.color},${(0.45 * fade).toFixed(3)})`);
+            trail.addColorStop(1, `rgba(${meteor.color},0)`);
+            ctx.strokeStyle = trail;
+            ctx.globalAlpha = 0.18;
+            ctx.lineWidth = meteor.width * 3.2;
+            ctx.beginPath();
+            ctx.moveTo(headX, headY);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = meteor.width;
+            ctx.beginPath();
+            ctx.moveTo(headX, headY);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+
+            const head = ctx.createRadialGradient(headX, headY, 0, headX, headY, meteor.width * 4);
+            head.addColorStop(0, `rgba(255,255,255,${fade.toFixed(3)})`);
+            head.addColorStop(1, `rgba(${meteor.color},0)`);
+            ctx.fillStyle = head;
+            ctx.beginPath();
+            ctx.arc(headX, headY, meteor.width * 4, 0, TAU);
+            ctx.fill();
+          });
+        }
+      };
+    };
+
+    /* ============ Hero sky ============ */
+    const heroCtx = heroSkyCanvas.getContext('2d');
+    const milkyCanvas = document.createElement('canvas');
+    const milkyCtx = milkyCanvas.getContext('2d');
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d');
+    const heroStars = makeStars(380, 1.35);
+    const heroShower = createMeteorShower({ minGap: 1400, maxGap: 4200, burstChance: 0.2, xRange: [0.35, 1.05], yRange: [-0.05, 0.32], fireballChance: 0.07 });
+    let heroWidth = 1;
+    let heroHeight = 1;
+    let heroSpan = 1;
+    let heroFrame = null;
+    let heroLastDraw = 0;
+    let heroInView = true;
+    let heroCoverage = 1; // share of the viewport the hero fills (for pausing the page sky)
+    let milkyUrl = null;
+
+    skyHero.classList.add('has-sky');
+
+    /*
+     * Where the sky is. The mountain's outline was traced once from assets/image/bg-image.jpg
+     * (x, y as fractions of the 1920×1053 photo), so stars and meteors are hidden behind the rock
+     * even when the page is opened as a local file (where reading the photo's pixels is blocked).
+     * Everything also fades out towards the fog bank lower down.
+     */
+    const PHOTO_ASPECT = 1920 / 1053;
+    const MOUNTAIN_RIDGE = [
+      [0.43, 0.53], [0.46, 0.48], [0.487, 0.441], [0.5, 0.411], [0.512, 0.399], [0.525, 0.403], [0.537, 0.407],
+      [0.55, 0.407], [0.562, 0.369], [0.575, 0.36], [0.6, 0.352], [0.613, 0.346], [0.625, 0.354], [0.637, 0.357],
+      [0.65, 0.354], [0.662, 0.35], [0.675, 0.357], [0.688, 0.373], [0.7, 0.392], [0.713, 0.411], [0.725, 0.43],
+      [0.738, 0.452], [0.75, 0.49], [0.762, 0.487], [0.775, 0.487], [0.787, 0.498], [0.8, 0.517], [0.812, 0.532],
+      [0.825, 0.559], [0.838, 0.578], [0.85, 0.582], [0.863, 0.578], [0.875, 0.578], [0.887, 0.578], [0.9, 0.586],
+      [0.912, 0.589], [0.925, 0.616], [0.938, 0.631], [0.95, 0.669], [0.963, 0.715], [0.975, 0.757], [1, 0.78]
+    ];
+
+    const buildSkyMask = () => {
+      const scale = 4;
+      const maskWidth = Math.max(1, Math.ceil(heroWidth / scale));
+      const maskHeight = Math.max(1, Math.ceil(heroHeight / scale));
+      maskCanvas.width = maskWidth;
+      maskCanvas.height = maskHeight;
+
+      // Open sky at the top, fading out into the fog
+      const fade = maskCtx.createLinearGradient(0, 0, 0, maskHeight);
+      fade.addColorStop(0, '#ffffff');
+      fade.addColorStop(0.42, '#ffffff');
+      fade.addColorStop(0.74, 'rgba(255, 255, 255, 0)');
+      maskCtx.fillStyle = fade;
+      maskCtx.fillRect(0, 0, maskWidth, maskHeight);
+
+      // Cut out the mountain, placed exactly like the CSS background (`top right / cover`)
+      const photoHeight = Math.max(maskHeight, maskWidth / PHOTO_ASPECT);
+      const photoWidth = photoHeight * PHOTO_ASPECT;
+      const left = maskWidth - photoWidth;
+      maskCtx.globalCompositeOperation = 'destination-out';
+      maskCtx.fillStyle = '#000000';
+      maskCtx.beginPath();
+      maskCtx.moveTo(left + (MOUNTAIN_RIDGE[0][0] * photoWidth), photoHeight);
+      MOUNTAIN_RIDGE.forEach(([x, y]) => maskCtx.lineTo(left + (x * photoWidth), y * photoHeight));
+      maskCtx.lineTo(left + photoWidth, photoHeight);
+      maskCtx.closePath();
+      maskCtx.fill();
+      maskCtx.globalCompositeOperation = 'source-over';
+      // Hand the mask to CSS once: the compositor applies it, instead of a full-canvas composite every frame
+      const maskUrl = `url(${maskCanvas.toDataURL('image/png')})`;
+      heroSkyCanvas.style.webkitMaskImage = maskUrl;
+      heroSkyCanvas.style.maskImage = maskUrl;
+    };
+
+    // Milky Way: a faint diagonal haze with fine dust, rendered once at half size
+    const buildMilkyWay = () => {
+      const width = Math.max(1, Math.ceil(heroWidth / 2));
+      const height = Math.max(1, Math.ceil(heroSpan / 2));
+      milkyCanvas.width = width;
+      milkyCanvas.height = height;
+      milkyCtx.clearRect(0, 0, width, height);
+      const startX = width * 0.3;
+      const startY = height * 0.95;
+      const endX = width * 1.05;
+      const endY = -height * 0.05;
+      const angle = Math.atan2(endY - startY, endX - startX);
+      const length = Math.hypot(endX - startX, endY - startY);
+
+      milkyCtx.save();
+      milkyCtx.translate((startX + endX) / 2, (startY + endY) / 2);
+      milkyCtx.rotate(angle);
+      milkyCtx.scale(1, 0.16);
+      const haze = milkyCtx.createRadialGradient(0, 0, 0, 0, 0, length / 2);
+      haze.addColorStop(0, 'rgba(180, 195, 255, 0.09)');
+      haze.addColorStop(0.5, 'rgba(160, 180, 240, 0.045)');
+      haze.addColorStop(1, 'rgba(160, 180, 240, 0)');
+      milkyCtx.fillStyle = haze;
+      milkyCtx.beginPath();
+      milkyCtx.arc(0, 0, length / 2, 0, TAU);
+      milkyCtx.fill();
+      milkyCtx.restore();
+
+      const dust = Math.round(width * 0.9);
+      for (let i = 0; i < dust; i += 1) {
+        const along = Math.random();
+        const across = (Math.random() + Math.random() + Math.random() - 1.5) * length * 0.05; // roughly gaussian
+        const x = startX + ((endX - startX) * along) - (Math.sin(angle) * across);
+        const y = startY + ((endY - startY) * along) + (Math.cos(angle) * across);
+        milkyCtx.fillStyle = `rgba(220, 228, 255, ${rand(0.05, 0.22).toFixed(3)})`;
+        milkyCtx.fillRect(x, y, 0.8, 0.8);
+      }
+      // Show it as the canvas background (also covered by the CSS mask), so it is not redrawn every frame
+      heroSkyCanvas.style.backgroundSize = `100% ${Math.round(heroSpan)}px`;
+      milkyCanvas.toBlob((blob) => {
+        if (!blob) return;
+        if (milkyUrl) URL.revokeObjectURL(milkyUrl);
+        milkyUrl = URL.createObjectURL(blob);
+        heroSkyCanvas.style.backgroundImage = `url(${milkyUrl})`;
+      });
+    };
+
+    const drawHeroSky = (now, force) => {
+      const still = skyReduceMotion.matches;
+      const meteorsActive = !still && heroShower.isActive(now);
+      if (!force && !meteorsActive && now - heroLastDraw < 40) return; // ~25fps while only stars move
+      heroLastDraw = now;
+
+      heroCtx.clearRect(0, 0, heroWidth, heroHeight);
+      if (!skyIsDark()) return;
+      const time = still ? 0 : now / 1000;
+
+      heroCtx.globalCompositeOperation = 'lighter';
+      drawStars(heroCtx, heroStars, Math.min(heroStars.length, Math.round((heroWidth * heroSpan) / 3800)), heroWidth, heroSpan, time, still, 1);
+      if (!still) heroShower.draw(heroCtx, now, heroWidth, heroSpan);
+      heroCtx.globalCompositeOperation = 'source-over';
+      // The mountain mask and the Milky Way are applied by CSS (see buildSkyMask / buildMilkyWay)
+    };
+
+    const heroLoop = (now) => {
+      heroFrame = requestAnimationFrame(heroLoop);
+      drawHeroSky(now, false);
+    };
+
+    const resizeHeroSky = () => {
+      const rect = skyHero.getBoundingClientRect();
+      heroWidth = Math.max(1, Math.round(rect.width));
+      heroHeight = Math.max(1, Math.round(rect.height));
+      heroSpan = Math.min(heroHeight, window.innerHeight) * 0.82; // where the sky is
+      const ratio = Math.min(window.devicePixelRatio || 1, heroWidth < 768 ? 1.25 : 1.5);
+      heroSkyCanvas.width = Math.round(heroWidth * ratio);
+      heroSkyCanvas.height = Math.round(heroHeight * ratio);
+      heroCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      buildSkyMask();
+      buildMilkyWay();
+      drawHeroSky(performance.now(), true);
+    };
+
+    /* ============ Page sky (behind the other sections) ============ */
+    let pageCanvas = null;
+    let pageCtx = null;
+    let pageStars = null;
+    let pageShower = null;
+    let pageWidth = 1;
+    let pageHeight = 1;
+    let pageFrame = null;
+    let pageLastDraw = 0;
+
+    const drawPageSky = (now, force) => {
+      const still = skyReduceMotion.matches;
+      const meteorsActive = !still && pageShower.isActive(now);
+      if (!force && !meteorsActive && now - pageLastDraw < 50) return; // ~20fps while only stars move
+      pageLastDraw = now;
+      pageCtx.clearRect(0, 0, pageWidth, pageHeight);
+      if (!skyIsDark()) return;
+      const time = still ? 0 : now / 1000;
+      pageCtx.globalCompositeOperation = 'lighter';
+      drawStars(pageCtx, pageStars, Math.min(pageStars.length, Math.round((pageWidth * pageHeight) / 6500)), pageWidth, pageHeight, time, still, 0.75);
+      if (!still) pageShower.draw(pageCtx, now, pageWidth, pageHeight);
+      pageCtx.globalCompositeOperation = 'source-over';
+    };
+
+    const pageLoop = (now) => {
+      pageFrame = requestAnimationFrame(pageLoop);
+      drawPageSky(now, false);
+    };
+
+    const resizePageSky = () => {
+      if (!pageCanvas) return;
+      pageWidth = Math.max(1, window.innerWidth);
+      pageHeight = Math.max(1, window.innerHeight);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+      pageCanvas.width = Math.round(pageWidth * ratio);
+      pageCanvas.height = Math.round(pageHeight * ratio);
+      pageCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawPageSky(performance.now(), true);
+    };
+
+    /* ============ Run only when it can be seen ============ */
+    const updateSkies = () => {
+      const dark = skyIsDark();
+      const canAnimate = dark && !document.hidden && !skyReduceMotion.matches;
+      heroSkyCanvas.classList.toggle('is-on', dark);
+
+      if (canAnimate && heroInView) {
+        if (!heroFrame) {
+          heroShower.reset(performance.now());
+          heroFrame = requestAnimationFrame(heroLoop);
+        }
+      } else {
+        if (heroFrame) cancelAnimationFrame(heroFrame);
+        heroFrame = null;
+        drawHeroSky(performance.now(), true); // still frame (reduced motion) or clear (light mode)
+      }
+
+      if (!pageCanvas) return;
+      pageCanvas.classList.toggle('is-on', dark);
+      if (canAnimate && heroCoverage < 0.85) {
+        if (!pageFrame) {
+          pageShower.reset(performance.now());
+          pageFrame = requestAnimationFrame(pageLoop);
+        }
+      } else {
+        if (pageFrame) cancelAnimationFrame(pageFrame);
+        pageFrame = null;
+        drawPageSky(performance.now(), true);
+      }
+    };
+
+    let skyResizeFrame = null;
+    const queueSkyResize = () => {
+      if (skyResizeFrame) return;
+      skyResizeFrame = requestAnimationFrame(() => {
+        skyResizeFrame = null;
+        resizeHeroSky();
+        resizePageSky();
+      });
+    };
+
+    resizeHeroSky();
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(queueSkyResize).observe(skyHero);
+    }
+    window.addEventListener('resize', queueSkyResize);
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        heroInView = entry.isIntersecting;
+        heroCoverage = entry.intersectionRect.height / Math.max(window.innerHeight, 1);
+        updateSkies();
+      }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.85, 0.95, 1] }).observe(skyHero);
+    }
+
+    new MutationObserver(updateSkies).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', updateSkies);
+    if (skyReduceMotion.addEventListener) skyReduceMotion.addEventListener('change', updateSkies);
+    updateSkies();
+
+    // The page-wide sky is not needed for first paint: build it when the browser is idle
+    onIdle(() => {
+      pageCanvas = document.createElement('canvas');
+      pageCanvas.className = 'page-sky';
+      pageCanvas.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(pageCanvas, document.body.firstChild);
+      pageCtx = pageCanvas.getContext('2d');
+      pageStars = makeStars(320, 1);
+      pageShower = createMeteorShower({ minGap: 5000, maxGap: 13000, burstChance: 0.1, xRange: [0.25, 1.05], yRange: [-0.05, 0.45], fireballChance: 0.04 });
+      resizePageSky();
+      updateSkies();
+    });
+  }
+  };
+
+  // Wait for the page (and the loading spinner) to finish, then for an idle moment
+  const scheduleNightSky = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(startNightSky, { timeout: 1500 });
+    else setTimeout(startNightSky, 300);
+  };
+  if (document.readyState === 'complete') scheduleNightSky();
+  else window.addEventListener('load', scheduleNightSky, { once: true });
 
   /**
    * Testimonials slider
