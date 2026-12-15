@@ -6809,6 +6809,18 @@ body.dusk-mode .mobile-nav-toggle .nav-line {
 
 body.dusk-mode .mobile-nav-toggle::before {
   background: linear-gradient(145deg, rgba(237, 146, 174, 0.1), rgba(237, 146, 174, 0.03));
+  box-shadow: none;
+}
+
+/* Open menu: the toggle becomes a bare back arrow, same as light and dark */
+body.dusk-mode.mobile-nav-active .mobile-nav-toggle,
+body.dusk-mode.mobile-nav-active .mobile-nav-toggle:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+body.dusk-mode.mobile-nav-active .mobile-nav-toggle::before {
+  background: transparent;
 }
 
 body.dusk-mode main > section {
