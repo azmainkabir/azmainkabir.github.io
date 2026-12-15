@@ -211,6 +211,15 @@
     }).observe(heroForPause);
   }
 
+  // Same for each section's drifting signal dot: only the sections on screen animate
+  const pausableSections = select('main > section', true);
+  if (pausableSections.length && 'IntersectionObserver' in window) {
+    const sectionPause = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.target.classList.toggle('is-offscreen', !entry.isIntersecting));
+    });
+    pausableSections.forEach((section) => sectionPause.observe(section));
+  }
+
   /**
    * Hero interactive console
    */

@@ -5654,8 +5654,9 @@ body:not(.is-loaded) #hero .hero-aurora,
 body:not(.is-loaded) #hero .hero-aurora::before,
 body:not(.is-loaded) #hero .hero-aurora::after,
 body:not(.is-loaded) #hero .hero-signal,
-body:not(.is-loaded) main > section::after {
-  animation-play-state: paused;
+body:not(.is-loaded) main > section::after,
+main > section.is-offscreen::after {
+  animation-play-state: paused; /* also: a section's drifting dot rests while the section is out of view */
 }
 
 
@@ -5708,7 +5709,9 @@ body:not(.is-loaded) #hero .hero-rays {
 /*--------------------------------------------------------------
 # Sun (light + dusk) and theme-switch sky transitions
 # One sun for all three themes. Its position depends on the theme:
-#   light: high in the sky   dusk: low, just above the ridge   dark: set (hidden)
+#   light: high in the sky   dusk: sinking behind the ridge   dark: set (hidden)
+# The dusk spot is given in photo coordinates (--dusk-fx/--dusk-fy, fractions of the
+# 1920x1053 bg-image), so it sits on the same point of the ridge at every screen size.
 # With body.theme-ready (added after load) it glides between them, so every
 # switch is a sunrise or a sunset. Transform/opacity only.
 --------------------------------------------------------------*/
@@ -5725,6 +5728,31 @@ body.dusk-mode #hero .hero-aurora {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  container-type: size; /* cqw/cqh below = the hero's size */
+  /* Base (light) position, in hero coordinates */
+  --sun-base-x: 80cqw;
+  --sun-base-y: 13cqh;
+  /* Dusk: just behind the right-hand shoulder of the mountain, in photo coordinates */
+  --dusk-fx: 0.9;
+  --dusk-fy: 0.588;
+  /* The photo is drawn `top right / cover`: its box, then the dusk point mapped into the hero */
+  --sun-photo-w: max(100cqw, 182.336cqh);
+  --sun-photo-h: max(100cqh, 54.844cqw);
+  --dusk-x: calc(100cqw - (1 - var(--dusk-fx)) * var(--sun-photo-w));
+  --dusk-y: calc(var(--dusk-fy) * var(--sun-photo-h));
+}
+
+/* Everything that belongs to the disc sits in this layer. At dusk and night it is cut to the sky
+   with the mountain's outline (traced from bg-image.jpg, scaled exactly like the photo),
+   so the sun really goes down behind the rock. */
+#hero .hero-sun-clip {
+  position: absolute;
+  inset: 0;
+}
+
+body.dark-mode #hero .hero-sun-clip {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1053' width='1920' height='1053' preserveAspectRatio='none'%3E%3Cfilter id='f'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Cpath fill='%23fff' fill-rule='evenodd' filter='url%28%23f%29' d='M0 0H1920V818L1920 818 1912 816 1905 813 1897 811 1889 808 1882 805 1874 801 1866 796 1859 785 1851 758 1843 749 1836 727 1828 714 1820 702 1812 685 1805 671 1797 664 1789 655 1782 647 1774 640 1766 631 1759 626 1751 622 1743 619 1736 616 1728 613 1720 610 1713 607 1705 607 1697 606 1690 604 1682 604 1674 602 1667 600 1659 599 1651 599 1644 600 1636 600 1628 604 1620 607 1613 606 1605 605 1597 600 1590 595 1582 592 1574 582 1567 572 1559 567 1551 561 1544 552 1536 549 1528 548 1521 533 1513 528 1505 526 1498 525 1490 520 1482 520 1475 521 1467 523 1459 525 1452 523 1444 522 1436 522 1428 524 1421 485 1413 476 1405 467 1398 459 1390 454 1382 447 1375 442 1367 435 1359 430 1352 423 1344 416 1336 412 1329 403 1321 396 1313 389 1306 385 1298 384 1290 381 1283 378 1275 377 1267 378 1260 379 1252 381 1244 381 1236 382 1229 381 1221 380 1213 379 1206 378 1198 374 1190 369 1183 371 1175 378 1167 377 1160 380 1152 386 1104 379 1079 389 1056 429 1031 429 1008 424 983 420 960 433 935 464 883 505 826 558V1053H0Z'/%3E%3C/svg%3E") top right / cover no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1053' width='1920' height='1053' preserveAspectRatio='none'%3E%3Cfilter id='f'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3Cpath fill='%23fff' fill-rule='evenodd' filter='url%28%23f%29' d='M0 0H1920V818L1920 818 1912 816 1905 813 1897 811 1889 808 1882 805 1874 801 1866 796 1859 785 1851 758 1843 749 1836 727 1828 714 1820 702 1812 685 1805 671 1797 664 1789 655 1782 647 1774 640 1766 631 1759 626 1751 622 1743 619 1736 616 1728 613 1720 610 1713 607 1705 607 1697 606 1690 604 1682 604 1674 602 1667 600 1659 599 1651 599 1644 600 1636 600 1628 604 1620 607 1613 606 1605 605 1597 600 1590 595 1582 592 1574 582 1567 572 1559 567 1551 561 1544 552 1536 549 1528 548 1521 533 1513 528 1505 526 1498 525 1490 520 1482 520 1475 521 1467 523 1459 525 1452 523 1444 522 1436 522 1428 524 1421 485 1413 476 1405 467 1398 459 1390 454 1382 447 1375 442 1367 435 1359 430 1352 423 1344 416 1336 412 1329 403 1321 396 1313 389 1306 385 1298 384 1290 381 1283 378 1275 377 1267 378 1260 379 1252 381 1244 381 1236 382 1229 381 1221 380 1213 379 1206 378 1198 374 1190 369 1183 371 1175 378 1167 377 1160 380 1152 386 1104 379 1079 389 1056 429 1031 429 1008 424 983 420 960 433 935 464 883 505 826 558V1053H0Z'/%3E%3C/svg%3E") top right / cover no-repeat;
 }
 
 body:not(.dark-mode) #hero .hero-sun,
@@ -5750,7 +5778,7 @@ body.dusk-mode #hero .hero-sun {
 
 #hero .hero-sun::after {
   background:
-    radial-gradient(ellipse 58% 42% at 86% 50%, rgba(255, 158, 96, 0.5), rgba(255, 112, 128, 0.3) 38%, rgba(214, 92, 168, 0.12) 64%, rgba(214, 92, 168, 0) 86%),
+    radial-gradient(ellipse 58% 42% at var(--dusk-x) var(--dusk-y), rgba(255, 158, 96, 0.5), rgba(255, 112, 128, 0.3) 38%, rgba(214, 92, 168, 0.12) 64%, rgba(214, 92, 168, 0) 86%),
     linear-gradient(180deg, rgba(92, 52, 140, 0.32) 0%, rgba(196, 88, 156, 0.2) 34%, rgba(255, 132, 112, 0.26) 56%, rgba(255, 150, 120, 0) 80%);
 }
 
@@ -5762,15 +5790,15 @@ body.dusk-mode #hero .hero-sun::after {
 /* The sun itself: a point at its centre carrying the disc (light + warm versions) and the rays */
 #hero .hero-sun-body {
   position: absolute;
-  left: 80%;
-  top: 13%;
+  left: var(--sun-base-x);
+  top: var(--sun-base-y);
   width: 0;
   height: 0;
   transform: translate3d(0, 0, 0);
 }
 
 body.dusk-mode #hero .hero-sun-body {
-  transform: translate3d(6vw, 33vh, 0); /* low, just above the ridge on the right */
+  transform: translate3d(calc(var(--dusk-x) - var(--sun-base-x)), calc(var(--dusk-y) - var(--sun-base-y)), 0); /* half behind the ridge */
 }
 
 body.dark-mode:not(.dusk-mode) #hero .hero-sun-body {
@@ -5857,13 +5885,9 @@ body.theme-ready #hero .hero-sun-body {
     background: linear-gradient(205deg, rgba(255, 236, 196, 0.2) 0%, rgba(255, 255, 255, 0) 50%);
   }
 
-  #hero .hero-sun-body {
-    left: 84%;
-    top: 9%;
-  }
-
-  body.dusk-mode #hero .hero-sun-body {
-    transform: translate3d(4vw, 14vh, 0); /* stays above the centred heading on phones */
+  #hero .hero-sun {
+    --sun-base-x: 84cqw;
+    --sun-base-y: 9cqh;
   }
 
   #hero .hero-sun-body::before {
@@ -5876,8 +5900,17 @@ body.theme-ready #hero .hero-sun-body {
 
   #hero .hero-sun::after {
     background:
-      radial-gradient(ellipse 80% 40% at 88% 24%, rgba(255, 158, 96, 0.45), rgba(255, 112, 128, 0.26) 40%, rgba(214, 92, 168, 0) 85%),
+      radial-gradient(ellipse 80% 40% at var(--dusk-x) var(--dusk-y), rgba(255, 158, 96, 0.45), rgba(255, 112, 128, 0.26) 40%, rgba(214, 92, 168, 0) 85%),
       linear-gradient(180deg, rgba(92, 52, 140, 0.3) 0%, rgba(196, 88, 156, 0.18) 34%, rgba(255, 132, 112, 0.2) 56%, rgba(255, 150, 120, 0) 80%);
+  }
+}
+
+/* Portrait screens only show the photo's right edge (the shoulder is off screen): the sun sets
+   on the far-right slope instead. Landscape phones keep the default spot, the whole ridge is visible there. */
+@media (max-aspect-ratio: 1/1) {
+  #hero .hero-sun {
+    --dusk-fx: 0.962;
+    --dusk-fy: 0.724;
   }
 }
 
