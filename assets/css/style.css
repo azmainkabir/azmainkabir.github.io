@@ -5762,7 +5762,7 @@ body.dusk-mode #hero .hero-aurora {
   container-type: size; /* cqw/cqh below = the hero's size */
   /* Base (light) position, in hero coordinates */
   --sun-base-x: 80cqw;
-  --sun-base-y: 13cqh;
+  --sun-base-y: 18cqh; /* a little below the top-right theme toggle */
   /* Dusk: just behind the right-hand shoulder of the mountain, in photo coordinates */
   --dusk-fx: 0.9;
   --dusk-fy: 0.588;
@@ -5918,7 +5918,7 @@ body.theme-ready #hero .hero-sun-body {
 
   #hero .hero-sun {
     --sun-base-x: 84cqw;
-    --sun-base-y: 9cqh;
+    --sun-base-y: 15cqh; /* clear of the theme toggle on phones */
   }
 
   #hero .hero-sun-body::before {
