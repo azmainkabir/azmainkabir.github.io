@@ -414,13 +414,50 @@
       return sectionReaders[section.id] || (() => getGenericSectionLines(section));
     }
 
+    // Words people naturally type for a section, mapped to the names the page provides (first one present wins).
+    // None of these may be a shell command name: names are checked before commands.
+    const TERMINAL_SYNONYMS = {
+      experience: ['work-experience', 'work'],
+      experiences: ['work-experience', 'work'],
+      jobs: ['work-experience', 'work'],
+      job: ['work-experience', 'work'],
+      career: ['work-experience', 'work'],
+      employment: ['work-experience', 'work'],
+      papers: ['research-papers', 'research'],
+      paper: ['research-papers', 'research'],
+      publications: ['research-papers', 'research'],
+      publication: ['research-papers', 'research'],
+      talks: ['research-talks', 'research'],
+      talk: ['research-talks', 'research'],
+      presentations: ['research-talks', 'research'],
+      awards: ['accomplishments'],
+      award: ['accomplishments'],
+      achievements: ['accomplishments'],
+      honors: ['accomplishments'],
+      honours: ['accomplishments'],
+      degree: ['education'],
+      degrees: ['education'],
+      school: ['education'],
+      university: ['education'],
+      studies: ['education'],
+      cv: ['resume'],
+      bio: ['about'],
+      me: ['about'],
+      reviews: ['testimonials'],
+      recommendations: ['testimonials'],
+      email: ['contact'],
+      hire: ['contact']
+    };
+    const TERMINAL_STOP_WORDS = ['and', 'or', 'of', 'the', 'in', 'for', 'a', 'an', 'to'];
+
     const getTerminalFiles = () => {
       const files = {};
 
-      const addFile = (name, reader, route, hidden = false) => {
+      // canonical: the name an alias stands for, so "experience" and "work" count as the same section
+      const addFile = (name, reader, route, hidden = false, canonical = '') => {
         const fileName = slugTerminalName(name);
-        if (!fileName || files[fileName]) return;
-        files[fileName] = { reader, route, hidden };
+        if (!fileName || files[fileName] || terminalCommands.includes(fileName)) return;
+        files[fileName] = { reader, route, hidden, canonical: canonical || fileName };
       }
 
       select('main > section[id]', true).forEach((section) => {
@@ -435,23 +472,64 @@
 
       Object.entries(resumeGroups).forEach(([title, items]) => {
         const slug = slugTerminalName(title);
-        const firstWord = slug.split('-')[0];
+        const words = slug.split('-').filter((word) => word && !TERMINAL_STOP_WORDS.includes(word));
         const reader = () => items;
 
-        if (firstWord && firstWord !== slug) {
+        if (words.length > 1) {
           addFile(slug, reader, '#resume', true);
-          groupedResumeAliases[firstWord] = groupedResumeAliases[firstWord] || [];
-          groupedResumeAliases[firstWord].push({ title, items });
+          // Every word of the heading works ("Work Experience" -> work, experience); the first is listed by ls
+          words.forEach((word, index) => {
+            groupedResumeAliases[word] = groupedResumeAliases[word] || { listed: false, groups: [] };
+            groupedResumeAliases[word].listed = groupedResumeAliases[word].listed || index === 0;
+            groupedResumeAliases[word].groups.push({ slug, items });
+          });
         } else {
           addFile(slug, reader, '#resume');
         }
       });
 
-      Object.entries(groupedResumeAliases).forEach(([alias, groups]) => {
-        addFile(alias, () => groups.flatMap((group) => group.items), '#resume');
+      // A word shared by several headings ("research") reads all of them
+      Object.entries(groupedResumeAliases).forEach(([alias, { listed, groups }]) => {
+        const canonical = groups.length === 1 ? groups[0].slug : alias;
+        addFile(alias, () => groups.flatMap((group) => group.items), '#resume', !listed, canonical);
+      });
+
+      Object.entries(TERMINAL_SYNONYMS).forEach(([alias, targets]) => {
+        const target = targets.find((name) => files[name]);
+        if (target) addFile(alias, files[target].reader, files[target].route, true, files[target].canonical);
       });
 
       return files;
+    }
+
+    /*
+     * Turn whatever was typed into a section name: case and spaces don't matter ("Work Experience"),
+     * singular/plural both work (skill, projects), and with fuzzy on, a unique start of a name does too (edu).
+     * Returns the file name, or null.
+     */
+    const resolveTerminalFile = (value, fuzzy = true) => {
+      const files = getTerminalFiles();
+      const name = slugTerminalName(String(value || ''));
+      if (!name) return null;
+
+      const forms = [name, name.replace(/ies$/, 'y'), name.replace(/s$/, ''), `${name}s`, name.replace(/y$/, 'ies')];
+      const exact = forms.find((form) => files[form]);
+      if (exact) return exact;
+      if (!fuzzy || name.length < 3) return null;
+
+      const hits = Object.keys(files).filter((fileName) => fileName.startsWith(name));
+      const sections = new Set(hits.map((fileName) => files[fileName].canonical));
+      if (sections.size !== 1) return null;
+      // Prefer a listed name, then the shortest
+      return hits.sort((a, b) => (files[a].hidden - files[b].hidden) || (a.length - b.length))[0];
+    }
+
+    // Close names for a "did you mean" line
+    const suggestTerminalFiles = (value) => {
+      const name = slugTerminalName(String(value || ''));
+      if (!name) return [];
+      const head = name.slice(0, 3);
+      return getTerminalFileNames(true).filter((fileName) => fileName.startsWith(head) || fileName.includes(name) || name.includes(fileName)).slice(0, 4);
     }
 
     const getTerminalFileNames = (includeHidden = false) => Object.entries(getTerminalFiles())
@@ -490,7 +568,8 @@
     ];
 
     const readTerminalFile = (fileName) => {
-      const file = getTerminalFiles()[slugTerminalName(fileName)];
+      const resolved = resolveTerminalFile(fileName);
+      const file = resolved && getTerminalFiles()[resolved];
       if (!file) return null;
       const lines = file.reader().filter(Boolean);
       return lines.length ? lines : [`${fileName}: no page content found`];
@@ -672,8 +751,10 @@
 
       if (!command) return getDefaultTerminalLines();
 
-      if (getTerminalFileNames(true).includes(command)) {
-        return readTerminalFile(command);
+      // A section name on its own reads it ("experience", "Work Experience"); shell commands keep priority
+      if (!terminalCommands.includes(command)) {
+        const typedName = resolveTerminalFile(parts.join(' '), false) || resolveTerminalFile(command, false);
+        if (typedName) return readTerminalFile(typedName);
       }
 
       switch (command) {
@@ -686,7 +767,8 @@
 
         case 'ls':
           if (currentTerminalPath === '~/resume') {
-            return Object.keys(getResumeGroups());
+            // Typeable names, so the listing is clickable
+            return Object.keys(getResumeGroups()).map((title) => resolveTerminalFile(title, false) || slugTerminalName(title));
           }
 
           if (currentTerminalPath === '~/projects' || currentTerminalPath === '~/portfolio') {
@@ -726,17 +808,22 @@
           return [args.join(' ')];
 
         case 'cat': {
-          const file = (args[0] || '').toLowerCase();
-          return readTerminalFile(file) || [`cat: ${args[0] || ''}: no such portfolio file`, `try: cat ${getTerminalFileNames().join(' | cat ')}`];
+          if (!args.length) return ['usage: cat <section>', `try: cat ${getTerminalFileNames().slice(0, 6).join(' | cat ')}`];
+          const file = resolveTerminalFile(args.join(' ')) || resolveTerminalFile(args[0]);
+          if (file) return readTerminalFile(file);
+          const close = suggestTerminalFiles(args[0]);
+          return [`cat: ${args.join(' ')}: no such portfolio file`, close.length ? `try: cat ${close.join(' | cat ')}` : `try: cat ${getTerminalFileNames().slice(0, 6).join(' | cat ')}`];
         }
 
         case 'grep': {
           const term = (args[0] || '').toLowerCase();
-          const file = (args[1] || '').toLowerCase();
-          const filesToSearch = readTerminalFile(file) ? [file] : getTerminalFileNames();
-          const matches = [];
+          if (!term) return ['usage: grep <term> [section]'];
 
-          if (!term) return ['usage: grep <term> [file]'];
+          const fileArg = args.slice(1).join(' ');
+          const file = fileArg ? resolveTerminalFile(fileArg) : null;
+          if (fileArg && !file) return [`grep: ${fileArg}: no such section`, `try: grep ${term} ${getTerminalFileNames().slice(0, 4).join(' | ')}`];
+          const filesToSearch = file ? [file] : getTerminalFileNames();
+          const matches = [];
 
           filesToSearch.forEach((fileName) => {
             readTerminalFile(fileName).forEach((line) => {
@@ -750,11 +837,12 @@
         }
 
         case 'cd': {
-          const target = (args[0] || '~').toLowerCase();
+          const typed = (args.join(' ') || '~').toLowerCase();
           const routes = getTerminalRoutes();
+          const target = ['~', 'home', '..', '~/', '/'].includes(typed) ? typed.replace(/^(~\/|\/)$/, '~') : resolveTerminalFile(typed);
 
-          if (!routes[target]) {
-            return [`cd: ${args[0] || ''}: no such section`, `try: cd ${getTerminalFileNames().slice(0, 6).join(', cd ')}`];
+          if (!target || !routes[target]) {
+            return [`cd: ${args.join(' ')}: no such section`, `try: cd ${getTerminalFileNames().slice(0, 6).join(', cd ')}`];
           }
 
           currentTerminalPath = target === '~' || target === 'home' || target === '..' ? '~' : `~/${target}`;
@@ -765,9 +853,10 @@
         }
 
         case 'open': {
-          const target = (args[0] || '').toLowerCase();
+          const typed = args.join(' ').toLowerCase();
           const links = getTerminalExternalLinks();
           const routes = getTerminalRoutes();
+          const target = links[typed] || getPortfolioProjects()[typed] ? typed : (resolveTerminalFile(typed) || typed);
 
           if (links[target]) {
             window.open(links[target], '_blank', 'noopener,noreferrer');
@@ -792,11 +881,16 @@
         case 'sudo':
           return ['permission denied: this portfolio does not need sudo'];
 
-        default:
+        default: {
+          // Not a command: a plural/singular or a unique start of a section name still reads it (edu, exp)
+          const guess = resolveTerminalFile(parts.join(' ')) || resolveTerminalFile(command);
+          if (guess) return readTerminalFile(guess);
+          const close = suggestTerminalFiles(command);
           return [
             `${command}: command not found`,
-            getTerminalTryLine()
+            close.length ? `try: ${close.join(', ')}` : getTerminalTryLine()
           ];
+        }
       }
     }
 
@@ -820,7 +914,7 @@
       const active = endsWithSpace ? '' : (parts[parts.length - 1] || '');
       const isFirstWord = parts.length === 0 || (parts.length === 1 && !endsWithSpace);
       const command = (parts[0] || '').toLowerCase();
-      const files = getTerminalFileNames();
+      const files = [...getTerminalFileNames(), ...getTerminalFileNames(true)];
       let pool;
 
       if (isFirstWord) {
