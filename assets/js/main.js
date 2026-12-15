@@ -336,9 +336,8 @@
       select('.social-links a[href]', true).forEach((link) => {
         add(link.getAttribute('aria-label') || link.getAttribute('title') || link.className, link.href);
       });
-      select('#contact .info > div', true).forEach((item) => {
-        const label = getTerminalText('h4', '', item).replace(/:$/, '');
-        item.querySelectorAll('a[href]').forEach((link) => add(label || link.textContent, link.href));
+      select('#contact .contact-details a[href]', true).forEach((link) => {
+        add(link.dataset.label || link.textContent, link.href);
       });
 
       return profiles;
@@ -347,14 +346,15 @@
     const getContactLines = () => {
       const profiles = getTerminalProfiles();
       const shown = new Set();
-      const contactItems = select('#contact .info > div', true).map((item) => {
-        const label = getTerminalText('h4', '', item).replace(/:$/, '');
-        const value = getTerminalText('p', '', item);
-        const link = [...item.querySelectorAll('a[href]')].find((anchor) => isTerminalUrl(anchor.href));
-        if (link) shown.add(link.href);
-        const text = link && !value.includes(link.href) ? `${value} ${link.href}` : value;
-        return label && text ? `${label}: ${text}` : text;
-      }).filter(Boolean);
+      // The location comes from the About section, the one place it is written
+      const location = [getTerminalText('[data-profile="city"]'), getTerminalText('[data-profile="country"]')].filter(Boolean).join(', ');
+      const contactItems = [
+        location ? `Location: ${location}` : '',
+        ...select('#contact .contact-details a[href]', true).filter((link) => isTerminalUrl(link.href)).map((link) => {
+          shown.add(link.href);
+          return `${link.dataset.label || cleanTerminalText(link.textContent)}: ${link.href}`;
+        })
+      ].filter(Boolean);
       const profileLines = profiles.filter((profile) => !shown.has(profile.href)).map((profile) => `${profile.label}: ${profile.href}`);
 
       return [
@@ -410,12 +410,22 @@
     }
 
     const getTestimonialsLines = () => {
-      const testimonials = select('#testimonials .testimonial-item', true).map((item) => {
-        const name = getTerminalText('h3', '', item);
-        const role = getTerminalText('h5', '', item) || getTerminalText('h4', '', item);
-        const quote = getTerminalText('p', '', item);
+      const awards = select('#testimonials .award-card', true).map((item) => {
+        const title = getTerminalText('.award-title', '', item);
+        const kicker = getTerminalText('.award-kicker', '', item);
+        const from = getTerminalText('.award-from', '', item);
+        const quote = getTerminalText('.award-quote', '', item);
+        const isNote = Boolean(item.querySelector('.award-note'));
+        const line = quote ? (isNote ? `- ${quote}` : `- "${quote}"`) : '';
+        return [kicker ? `${kicker}:` : '', title, from ? `(${from})` : '', line].filter(Boolean).join(' ');
+      });
+      const reviews = select('#testimonials .review-card', true).map((item) => {
+        const name = getTerminalText('.review-who h3', '', item);
+        const role = getTerminalText('.review-who span', '', item);
+        const quote = getTerminalTexts('.review-quote p', item).join(' / ');
         return [name, role ? `(${role})` : '', quote ? `- ${quote}` : ''].filter(Boolean).join(' ');
-      }).filter(Boolean);
+      });
+      const testimonials = [...awards, ...reviews].filter(Boolean);
 
       return testimonials.length ? testimonials : ['No testimonials found.'];
     }
@@ -481,6 +491,7 @@
       bio: ['about'],
       me: ['about'],
       reviews: ['testimonials'],
+      recognition: ['testimonials'],
       recommendations: ['testimonials'],
       email: ['contact'],
       hire: ['contact'],
@@ -3108,22 +3119,215 @@
   else window.addEventListener('load', scheduleNightSky, { once: true });
 
   /**
-   * Testimonials slider
+   * Testimonials: client reviews as a deck of cards. The front card can be thrown off to either side
+   * (drag or swipe it), or the arrows / arrow keys used; a thrown card goes to the back of the deck.
+   * While in view it turns by itself, pausing on hover or focus, until the visitor takes over.
    */
-  new Swiper('.testimonials-slider', {
-    speed: 600,
-    loop: true,
-    autoplay: {
-      delay: 5000,
-      disableOnInteraction: false
-    },
-    slidesPerView: 'auto',
-    pagination: {
-      el: '.swiper-pagination',
-      type: 'bullets',
-      clickable: true
+  const initCardDeck = (reviewDeck) => {
+    const reviewCards = [...reviewDeck.querySelectorAll('.review-card')];
+    const reviewProgress = reviewDeck.querySelector('.review-progress');
+    const reviewCount = reviewDeck.querySelector('.review-count');
+    const reviewReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const REVIEW_INTERVAL = 7000;
+    const REVIEW_THROW_MS = 420;
+    let reviewOrder = reviewCards.map((card, index) => index); // reviewOrder[0] is the card on top
+    let reviewBusy = false;
+    let reviewAutoplay = !reviewReduceMotion.matches && reviewCards.length > 1;
+    let reviewInView = false;
+    let reviewHovered = false;
+    let reviewFocused = false;
+
+    const reviewSegments = reviewCards.map(() => {
+      const segment = document.createElement('span');
+      reviewProgress.appendChild(segment);
+      return segment;
+    });
+    reviewDeck.style.setProperty('--review-interval', `${REVIEW_INTERVAL}ms`);
+    // a deck with data-offset waits that long before its first turn, so two decks side by side take turns
+    const reviewOffset = Number(reviewDeck.dataset.offset) || 0;
+    if (reviewOffset) {
+      reviewDeck.style.setProperty('--review-offset', `${reviewOffset}ms`);
+      reviewDeck.classList.add('is-first-cycle');
     }
-  });
+    const reviewStackEl = reviewDeck.querySelector('.review-stack');
+
+    // Each card's natural height, so the deck takes the size of the card on top: a short review, a short card
+    let reviewHeights = [];
+    let reviewMeasuredWidth = 0;
+    const measureReviews = () => {
+      reviewStackEl.classList.add('is-measuring');
+      reviewHeights = reviewCards.map((card) => Math.max(card.offsetHeight, 200));
+      reviewStackEl.classList.remove('is-measuring');
+      reviewMeasuredWidth = reviewStackEl.clientWidth;
+      reviewStackEl.style.setProperty('--review-max', `${Math.max(...reviewHeights)}px`);
+    }
+
+    const sizeReviewDeck = () => {
+      const height = reviewHeights[reviewOrder[0]];
+      if (height) reviewStackEl.style.setProperty('--review-h', `${height}px`);
+    }
+
+    const renderReviews = () => {
+      reviewOrder.forEach((cardIndex, position) => {
+        const card = reviewCards[cardIndex];
+        card.dataset.pos = position <= 2 ? String(position) : 'hidden';
+        card.setAttribute('aria-label', `${cardIndex + 1} of ${reviewCards.length}`);
+        if (position === 0) {
+          card.removeAttribute('aria-hidden');
+          card.inert = false;
+        } else {
+          card.setAttribute('aria-hidden', 'true');
+          card.inert = true;
+        }
+      });
+      const current = reviewOrder[0];
+      reviewSegments.forEach((segment, index) => {
+        segment.classList.toggle('is-active', index === current);
+        segment.classList.toggle('is-done', index < current);
+      });
+      reviewCount.textContent = `${current + 1} / ${reviewCards.length}`;
+      sizeReviewDeck();
+    }
+
+    const updateReviewPlayback = () => {
+      reviewDeck.classList.toggle('is-playing', reviewAutoplay && reviewInView);
+      reviewDeck.classList.toggle('is-paused', reviewHovered || reviewFocused || document.hidden);
+    }
+
+    const stopReviewAutoplay = () => {
+      reviewAutoplay = false;
+      updateReviewPlayback();
+    }
+
+    // Top card off to one side and to the back of the deck
+    const nextReview = (side = 'left') => {
+      if (reviewBusy || reviewCards.length < 2) return;
+      const top = reviewCards[reviewOrder[0]];
+      if (reviewReduceMotion.matches) {
+        reviewOrder.push(reviewOrder.shift());
+        renderReviews();
+        return;
+      }
+      reviewDeck.classList.remove('is-first-cycle');
+      reviewBusy = true;
+      top.classList.remove('is-dragging');
+      top.style.transform = '';
+      top.classList.add('is-thrown', side === 'right' ? 'to-right' : 'to-left');
+      setTimeout(() => {
+        reviewOrder.push(reviewOrder.shift());
+        top.classList.remove('is-thrown', 'to-left', 'to-right');
+        renderReviews();
+        reviewBusy = false;
+      }, REVIEW_THROW_MS);
+    }
+
+    // The card at the back comes in from the side onto the top
+    const previousReview = () => {
+      if (reviewBusy || reviewCards.length < 2) return;
+      const back = reviewCards[reviewOrder[reviewOrder.length - 1]];
+      reviewOrder.unshift(reviewOrder.pop());
+      reviewDeck.classList.remove('is-first-cycle');
+      if (reviewReduceMotion.matches) {
+        renderReviews();
+        return;
+      }
+      reviewBusy = true;
+      back.classList.add('is-dragging', 'is-thrown', 'to-left');
+      void back.offsetWidth;
+      back.classList.remove('is-dragging');
+      renderReviews();
+      requestAnimationFrame(() => back.classList.remove('is-thrown', 'to-left'));
+      setTimeout(() => { reviewBusy = false; }, REVIEW_THROW_MS);
+    }
+
+    reviewDeck.querySelector('.review-next').addEventListener('click', () => { stopReviewAutoplay(); nextReview('left'); });
+    reviewDeck.querySelector('.review-prev').addEventListener('click', () => { stopReviewAutoplay(); previousReview(); });
+    reviewDeck.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') { event.preventDefault(); stopReviewAutoplay(); nextReview('left'); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); stopReviewAutoplay(); previousReview(); }
+    });
+
+    // Turning by itself: the active progress segment fills up, and when it is full the next card comes
+    reviewProgress.addEventListener('animationend', () => {
+      if (reviewAutoplay && reviewInView) nextReview('left');
+    });
+    reviewDeck.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') { reviewHovered = true; updateReviewPlayback(); } });
+    reviewDeck.addEventListener('pointerleave', () => { reviewHovered = false; updateReviewPlayback(); });
+    reviewDeck.addEventListener('focusin', () => { reviewFocused = true; updateReviewPlayback(); });
+    reviewDeck.addEventListener('focusout', () => { reviewFocused = reviewDeck.contains(document.activeElement); updateReviewPlayback(); });
+    document.addEventListener('visibilitychange', updateReviewPlayback);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        reviewInView = entries[entries.length - 1].isIntersecting;
+        updateReviewPlayback();
+      }, { threshold: 0.45 }).observe(reviewDeck);
+    }
+
+    // Dragging the top card: it follows the finger, and thrown far or fast enough it goes to the back
+    let reviewDrag = null;
+    const reviewStack = reviewDeck.querySelector('.review-stack');
+
+    reviewStack.addEventListener('pointerdown', (event) => {
+      if (reviewBusy || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const card = event.target.closest('.review-card[data-pos="0"]');
+      if (!card) return;
+      reviewDrag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, active: false, lastX: event.clientX, lastT: event.timeStamp, vx: 0 };
+    });
+
+    reviewStack.addEventListener('pointermove', (event) => {
+      if (!reviewDrag || event.pointerId !== reviewDrag.id) return;
+      const dx = event.clientX - reviewDrag.x;
+      const dy = event.clientY - reviewDrag.y;
+      if (!reviewDrag.active) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { reviewDrag = null; return; } // scrolling the page
+        if (Math.abs(dx) < 8) return;
+        reviewDrag.active = true;
+        stopReviewAutoplay();
+        reviewDrag.card.setPointerCapture(event.pointerId);
+        reviewDrag.card.classList.add('is-dragging');
+        reviewDeck.classList.add('is-dragging');
+      }
+      const dt = Math.max(event.timeStamp - reviewDrag.lastT, 1);
+      reviewDrag.vx = (event.clientX - reviewDrag.lastX) / dt;
+      reviewDrag.lastX = event.clientX;
+      reviewDrag.lastT = event.timeStamp;
+      reviewDrag.dx = dx;
+      reviewDrag.card.style.transform = `translate3d(${dx}px, ${Math.abs(dx) * -0.04}px, 0) rotate(${dx * 0.035}deg)`;
+    });
+
+    const endReviewDrag = (event) => {
+      if (!reviewDrag || event.pointerId !== reviewDrag.id) return;
+      const { card, dx, vx, active } = reviewDrag;
+      reviewDrag = null;
+      reviewDeck.classList.remove('is-dragging');
+      if (!active) return;
+      const far = Math.abs(dx) > Math.min(130, card.offsetWidth * 0.28);
+      const fast = Math.abs(vx) > 0.55 && Math.abs(dx) > 30;
+      if (event.type !== 'pointercancel' && (far || fast)) {
+        nextReview(dx < 0 ? 'left' : 'right');
+      } else {
+        card.classList.remove('is-dragging');
+        card.style.transform = '';
+      }
+    };
+    reviewStack.addEventListener('pointerup', endReviewDrag);
+    reviewStack.addEventListener('pointercancel', endReviewDrag);
+
+    const remeasureReviews = () => {
+      measureReviews();
+      sizeReviewDeck();
+    }
+    window.addEventListener('resize', () => {
+      if (reviewStackEl.clientWidth !== reviewMeasuredWidth) remeasureReviews();
+    });
+    window.addEventListener('load', remeasureReviews);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasureReviews);
+
+    measureReviews();
+    renderReviews();
+    updateReviewPlayback();
+  };
+  select('#testimonials .review-deck', true).forEach(initCardDeck);
 
   /**
    * Animation on scroll

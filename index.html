@@ -71,7 +71,7 @@
         <li><a href="#resume" class="nav-link scrollto"><i class="bx bx-news"></i> <span>Resume</span></a></li>
         <li><a href="#portfolio" class="nav-link scrollto"><i class="bx bx-gallery-vertical-end"></i> <span>Portfolio</span></a>
         </li>
-        <li><a href="#testimonials" class="nav-link scrollto"><i class="bx bx-certification"></i> <span>Testimonials</span></a></li>
+        <li><a href="#testimonials" class="nav-link scrollto"><i class="bx bx-certification"></i> <span>Recognition</span></a></li>
         <li><a href="#contact" class="nav-link scrollto"><i class="bx bx-envelope"></i> <span>Contact</span></a></li>
       </ul>
     </nav><!-- .nav-menu -->
@@ -208,8 +208,8 @@
             </p>
             <br>
               <ul>
-                <li><i class="bi bi-geo-alt" aria-hidden="true"></i> <strong>City:</strong><span>Kingston, Ontario</span></li>
-                <li><i class="bi bi-globe2" aria-hidden="true"></i> <strong>Country:</strong><span>Canada</span></li>
+                <li><i class="bi bi-geo-alt" aria-hidden="true"></i> <strong>City:</strong><span data-profile="city">Kingston, Ontario</span></li>
+                <li><i class="bi bi-globe2" aria-hidden="true"></i> <strong>Country:</strong><span data-profile="country">Canada</span></li>
                 <li><i class="bi bi-award" aria-hidden="true"></i> <strong>Educational Qualification:</strong><span>Master of Science</span></li>
                 <li><i class="bi bi-envelope" aria-hidden="true"></i> <strong>Contact:</strong><span><a href="#contact" class="scrollto">Use the contact form</a></span></li>
               </ul>
@@ -545,7 +545,7 @@
                   <br>
                   <span class="place">Winnipeg, Manitoba, Canada</span>
               </p>
-              <p class="date">2022</p>
+              <p class="date">2022 &ndash; 2024</p>
               <p class="title">University of Manitoba Graduate Fellowship (UMGF)</p>
               <p>
               This highly competitive and most prestigious scholarship was awarded based on academic excellence, research potential, communication skills as well as interpersonal and leadership abilities.
@@ -581,7 +581,7 @@
               <p class="name-place">
                   <span class="name">IEEE Region 10 Conference (TENCON)</span>
                   <br>
-                  <span class="place">Auckland, New Zeeland</span>
+                  <span class="place">Auckland, New Zealand</span>
               </p>
               <p class="date">2021</p>
               <p class="title">Certificate of Presentation</p>
@@ -1228,85 +1228,134 @@
       <div class="container" data-aos="fade-up">
 
         <div class="section-title">
-          <h2>Testimonials</h2>
+          <h2>Recognition</h2>
         </div>
 
-        <div class="testimonials-slider swiper-container" data-aos="fade-up" data-aos-delay="100">
-          <div class="swiper-wrapper">
+        <div class="recognition">
 
-            <div class="swiper-slide">
-              <div class="testimonial-item is-award">
-                <span class="testimonial-img testimonial-avatar is-award" aria-hidden="true"><i class="bx bxs-trophy"></i></span>
-                <h3>Huawei</h3>
-                <h4>APRI &middot; 2025</h4>
-                <h5>Demo Cross-Domain Collaborative Innovation Award</h5>
-                <p>
-                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
-                  Excellent Technical Demo
-                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
-                </p>
-              </div>
-            </div><!-- End testimonial item -->
+          <!-- Awards and honours: certificates in a deck, turning like the reviews beside them -->
+          <div class="review-deck award-deck" data-aos="fade-up" data-aos-delay="100" data-offset="3500" role="region" aria-roledescription="carousel" aria-label="Awards and honours" tabindex="0">
+            <div class="review-stack" aria-live="polite">
 
-            <div class="swiper-slide">
-              <div class="testimonial-item">
-                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
-                <h3>tommyrodrigu413</h3>
-                <h4>United States</h4>
-                <h5>Buyer from Fiverr</h5>
-                <p>
-                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
-                  He's a very talented guy. I love to work with him, He a fast developer, 
-                  that understanding the process of the project. highly recommend him.
-                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
-                </p>
-              </div>
-            </div><!-- End testimonial item -->
+          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+            <span class="award-ribbon" aria-hidden="true"><i class="bx bxs-trophy"></i></span>
+            <p class="award-kicker">Award &middot; 2025</p>
+            <h3 class="award-title">Demo Cross-Domain Collaborative Innovation Award</h3>
+            <blockquote class="award-quote">
+              <p>Excellent Technical Demo</p>
+            </blockquote>
+            <div class="award-from-row">
+              <p class="award-from"><strong>Huawei Canada</strong> <span>APRI</span></p>
+              <span class="award-seal" aria-hidden="true">
+                <svg viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="awardSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
+                  <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
+                  <text class="seal-ring-text"><textPath href="#awardSealRing" textLength="208" lengthAdjust="spacing">HUAWEI CANADA &#183; INNOVATION AWARD &#183;</textPath></text>
+                  <text class="seal-year" x="50" y="56" text-anchor="middle">2025</text>
+                </svg>
+              </span>
+            </div>
+          </article>
 
-            <div class="swiper-slide">
-              <div class="testimonial-item">
-                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
-                <h3>tommyrodrigu413</h3>
-                <h4>United States</h4>
-                <h5>Buyer from Fiverr</h5>
-                <p>
-                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
-                  It was very professional I going to use with this service in the future. This guy has good skill.
-                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
-                </p>
-              </div>
-            </div><!-- End testimonial item -->
+          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+            <span class="award-ribbon" aria-hidden="true"><i class="bi bi-award-fill"></i></span>
+            <p class="award-kicker">Fellowship &middot; 2022 &ndash; 2024</p>
+            <h3 class="award-title">University of Manitoba Graduate Fellowship (UMGF)</h3>
+            <div class="award-quote award-note">
+              <p>Highly competitive: for academic excellence and research potential</p>
+            </div>
+            <div class="award-from-row">
+              <p class="award-from"><strong>University of Manitoba</strong></p>
+              <span class="award-seal" aria-hidden="true">
+                <svg viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="umgfSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
+                  <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
+                  <text class="seal-ring-text"><textPath href="#umgfSealRing" textLength="208" lengthAdjust="spacing">UNIVERSITY OF MANITOBA &#183; FELLOWSHIP &#183;</textPath></text>
+                  <text class="seal-year is-range" x="50" y="55" text-anchor="middle">2022&ndash;24</text>
+                </svg>
+              </span>
+            </div>
+          </article>
 
-            <div class="swiper-slide">
-              <div class="testimonial-item">
-                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
-                <h3>ginafarran</h3>
-                <h4>United Kingdom</h4>
-                <h5>Buyer from Fiverr</h5>
-                <p>
-                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
-                  Great service. Professional communication. Thanks
-                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
-                </p>
-              </div>
-            </div><!-- End testimonial item -->
+          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+            <span class="award-ribbon" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
+            <p class="award-kicker">Academic honours &middot; 2020 &ndash; 2021</p>
+            <h3 class="award-title">The VC&rsquo;s List &times;3 &amp; the Dean&rsquo;s List &times;2</h3>
+            <div class="award-quote award-note">
+              <p>A perfect GPA of 4.00 / 4.00 in every VC&rsquo;s List term</p>
+            </div>
+            <div class="award-from-row">
+              <p class="award-from"><strong>BRAC University</strong> <span>CSE</span></p>
+              <span class="award-seal" aria-hidden="true">
+                <svg viewBox="0 0 100 100" focusable="false">
+                  <defs><path id="bracSealRing" d="M50 50 m-34 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0"></path></defs>
+                  <circle class="seal-outer" cx="50" cy="50" r="46"></circle>
+                  <circle class="seal-inner" cx="50" cy="50" r="27"></circle>
+                  <text class="seal-ring-text"><textPath href="#bracSealRing" textLength="208" lengthAdjust="spacing">BRAC UNIVERSITY &#183; ACADEMIC HONOURS &#183;</textPath></text>
+                  <text class="seal-year" x="50" y="56" text-anchor="middle">4.00</text>
+                </svg>
+              </span>
+            </div>
+          </article>
 
-            <div class="swiper-slide">
-              <div class="testimonial-item">
-                <span class="testimonial-img testimonial-avatar" aria-hidden="true"></span>
-                <h3>resatsa</h3>
-                <h4>Turkey</h4>
-                <h5>Buyer from Fiverr</h5>
-                <p>
-                  <i class="bx bxs-quote-alt-left quote-icon-left"></i>
-                  High quality, very Fast and excellent service.
-                  <i class="bx bxs-quote-alt-right quote-icon-right"></i>
-                </p>
-              </div>
-            </div><!-- End testimonial item -->
-
+            </div>
+            <div class="review-controls">
+              <button type="button" class="review-nav review-prev" aria-label="Previous award"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+              <div class="review-progress" aria-hidden="true"></div>
+              <span class="review-count" aria-hidden="true">1 / 3</span>
+              <button type="button" class="review-nav review-next" aria-label="Next award"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </div>
           </div>
-          <div class="swiper-pagination"></div>
+
+          <!-- Client reviews: a deck of cards, word for word as written -->
+          <div class="review-deck" data-aos="fade-up" data-aos-delay="200" role="region" aria-roledescription="carousel" aria-label="Client reviews" tabindex="0">
+            <div class="review-stack" aria-live="polite">
+
+              <article class="testimonial-item review-card" style="--hue: 205" aria-roledescription="slide">
+                <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
+                <blockquote class="review-quote">
+                  <p>He's a very talented guy. I love to work with him, He a fast developer, that understanding the process of the project. highly recommend him.</p>
+                  <p>It was very professional I going to use with this service in the future. This guy has good skill.</p>
+                </blockquote>
+                <footer class="review-by">
+                  <span class="review-monogram" aria-hidden="true">T</span>
+                  <div class="review-who"><h3>tommyrodrigu413</h3><span>United States &middot; Client on Fiverr</span></div>
+                </footer>
+              </article>
+
+              <article class="testimonial-item review-card is-short" style="--hue: 330" aria-roledescription="slide">
+                <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
+                <blockquote class="review-quote">
+                  <p>Great service. Professional communication. Thanks</p>
+                </blockquote>
+                <footer class="review-by">
+                  <span class="review-monogram" aria-hidden="true">G</span>
+                  <div class="review-who"><h3>ginafarran</h3><span>United Kingdom &middot; Client on Fiverr</span></div>
+                </footer>
+              </article>
+
+              <article class="testimonial-item review-card is-short" style="--hue: 168" aria-roledescription="slide">
+                <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
+                <blockquote class="review-quote">
+                  <p>High quality, very Fast and excellent service.</p>
+                </blockquote>
+                <footer class="review-by">
+                  <span class="review-monogram" aria-hidden="true">R</span>
+                  <div class="review-who"><h3>resatsa</h3><span>Turkey &middot; Client on Fiverr</span></div>
+                </footer>
+              </article>
+
+            </div>
+            <div class="review-controls">
+              <button type="button" class="review-nav review-prev" aria-label="Previous review"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+              <div class="review-progress" aria-hidden="true"></div>
+              <span class="review-count" aria-hidden="true">1 / 3</span>
+              <button type="button" class="review-nav review-next" aria-label="Next review"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
+
         </div>
 
       </div>
@@ -1318,201 +1367,261 @@
 
         <div class="section-title">
           <h2>Contact</h2>
+          <p class="contact-lead">Questions, collaborations or opportunities: write a postcard and it goes straight to my inbox.</p>
         </div>
 
-        <div class="row mt-1">
+        <div class="postcard-scene">
+          <div class="postcard-stage">
 
-          <div class="col-lg-4">
-            <div class="info">
-              <div class="address">
-                <i class="bi bi-geo-alt"></i>
-                <h4>Location:</h4>
-                <p>Kingston, Ontario, Canada</p>
-              </div>
-    
-              <div class="email">
-                <i class="bi bi-envelope"></i>
-                <h4>Contact:</h4>
-                <p>Use the form to send a message.</p>
+            <form id="contact-form" action="https://formsubmit.co/" method="POST" class="postcard" data-formsubmit-endpoint="" novalidate>
+              <input type="hidden" name="_template" value="box">
+              <input type="hidden" name="_captcha" value="true">
+              <input type="text" name="_honey" class="contact-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+              <!-- Right side of the card: stamp, postmark and the "address" lines -->
+              <div class="postcard-address">
+                <div class="postcard-franking" aria-hidden="true">
+                  <span class="postcard-postmark">
+                    <svg viewBox="0 0 120 120" focusable="false">
+                      <defs><path id="postmarkRing" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"></path></defs>
+                      <circle cx="60" cy="60" r="54"></circle>
+                      <circle cx="60" cy="60" r="31"></circle>
+                      <text class="postmark-ring"><textPath href="#postmarkRing" textLength="252" lengthAdjust="spacing">KINGSTON &#183; ONTARIO &#183; CANADA &#183;</textPath></text>
+                      <text class="postmark-date" x="60" y="57" text-anchor="middle"></text>
+                      <text class="postmark-year" x="60" y="72" text-anchor="middle"></text>
+                    </svg>
+                    <span class="postmark-waves"></span>
+                  </span>
+                  <span class="postcard-stamp">
+                    <span class="stamp-art">
+                      <svg viewBox="0 0 60 72" preserveAspectRatio="xMidYMid slice" focusable="false">
+                        <rect class="stamp-sky" width="60" height="72"></rect>
+                        <circle class="stamp-sun" cx="40" cy="30" r="9"></circle>
+                        <path class="stamp-hill-back" d="M0 52 L14 38 L24 46 L36 30 L60 50 V72 H0Z"></path>
+                        <path class="stamp-hill" d="M0 60 L18 48 L30 56 L44 44 L60 56 V72 H0Z"></path>
+                      </svg>
+                      <span class="stamp-value">CA</span>
+                    </span>
+                  </span>
+                </div>
+
+                <div class="postcard-field">
+                  <label for="name">From</label>
+                  <input type="text" name="Name" id="name" autocomplete="name" placeholder="Your name" required>
+                </div>
+                <div class="postcard-field">
+                  <label for="email">Email</label>
+                  <input type="email" name="Email" id="email" autocomplete="email" placeholder="you@example.com" required>
+                </div>
+                <div class="postcard-field">
+                  <label for="subject">Subject</label>
+                  <input type="text" name="_subject" id="subject" placeholder="What's it about?" required>
+                </div>
               </div>
 
-              <div class="linkedin-icon">
-                <i class="bi bi-linkedin"></i>
-                <h4>LinkedIn:</h4>
-                <p>
-                  <a href="https://www.linkedin.com/in/azmain-kabir" target="_blank">Azmain Kabir</a>
-                </p>
+              <!-- Left side of the card: the message -->
+              <div class="postcard-message">
+                <label class="postcard-greeting" for="message">Dear Azmain,</label>
+                <textarea name="Message" id="message" rows="6" maxlength="1000" placeholder="Write your message here&hellip;" required></textarea>
+                <small id="charCount" class="postcard-count" aria-live="polite"></small>
               </div>
 
+              <div class="postcard-footer">
+                <p class="postcard-status" role="status" aria-live="polite"></p>
+                <button type="submit" class="send-button">
+                  <span>Send</span>
+                  <i class="bx bxs-send" aria-hidden="true"></i>
+                </button>
+              </div>
+            </form>
+
+            <!-- The envelope the card is tucked into when sending (drawn in CSS) -->
+            <div class="postcard-envelope" aria-hidden="true">
+              <span class="envelope-back"></span>
+              <span class="envelope-pocket"></span>
+              <span class="envelope-flap"></span>
+              <span class="envelope-seal"><i class="bi bi-check-lg"></i></span>
             </div>
 
           </div>
-
-          <div class="col-lg-8 mt-5 mt-lg-0">
-
-            <form id="contact-form" action="https://formsubmit.co/" method="POST" class="form-style" data-formsubmit-endpoint="">
-              <input type="hidden" name="_template" value="box">
-              <input type="hidden" name="_captcha" value="true">
-              <input type="text" name="_honey" class="contact-honey" tabindex="-1" autocomplete="off">
-
-              <div class="row">
-                <div class="col-md-6 form-group">
-                  <div class="field-shell">
-                    <i class="bi bi-person"></i>
-                    <input type="text" name="Name" class="form-control" id="name" placeholder="Your Name" required>
-                  </div>
-                </div>
-                <div class="col-md-6 form-group mt-3 mt-md-0">
-                  <div class="field-shell">
-                    <i class="bi bi-envelope"></i>
-                    <input type="email" class="form-control" name="Email" id="email" placeholder="Your Email" required>
-                  </div>
-                </div>
-              </div>
-              <div class="form-group mt-3">
-                <div class="field-shell">
-                  <i class="bi bi-chat-square-text"></i>
-                  <input type="text" class="form-control" name="_subject" id="subject" placeholder="Subject" required>
-                </div>
-              </div>
-              <div class="form-group mt-3">
-                <div class="field-shell message-shell">
-                  <i class="bi bi-pencil-square"></i>
-                  <textarea class="form-control" name="Message" id="message" rows="5" placeholder="Message" maxlength="1000" required></textarea>
-                </div>
-                <div class="char-count-wrap">
-                  <small id="charCount" class="form-text text-muted"></small>
-                </div>
-              </div>
-              <div class="text-center">
-                <button type="submit" class="send-button">
-                  <span>Send Message</span>
-                  <i class="bi bi-envelope-fill"></i>
-                </button>
-              </div>
-              <script>
-                const textarea = document.getElementById("message");
-                const charCount = document.getElementById("charCount");
-                const maxLength = 1000;
-                let warningTimeout = null;
-                let lastWarningTime = null;
-
-                function updateCount() {
-                  const length = textarea.value.length;
-                  charCount.textContent = `${length} / ${maxLength} characters`;
-
-                  if (length === maxLength) {
-                    charCount.style.color = "orange";
-                    textarea.style.borderColor = "";
-                  } else {
-                    charCount.style.color = "#6c757d";
-                    textarea.style.borderColor = "";
-                  }
-                }
-
-                function resetToSafeUI() {
-                  updateCount();
-                  lastWarningTime = null;
-                  warningTimeout = null;
-                }
-
-                function showWarning(message) {
-                  charCount.textContent = message;
-                  charCount.style.color = "red";
-                  textarea.style.borderColor = "red";
-
-                  lastWarningTime = Date.now();
-
-                  if (warningTimeout) clearTimeout(warningTimeout);
-                  warningTimeout = setTimeout(() => {
-                    resetToSafeUI();
-                  }, 4000); // 4 seconds
-                }
-
-                // Detect overflow attempt via typing
-                textarea.addEventListener("keydown", (e) => {
-                  const allowedKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-                  if (textarea.value.length >= maxLength && !allowedKeys.includes(e.key)) {
-                    e.preventDefault();
-                    showWarning(`Limit reached! Max ${maxLength} characters allowed.`);
-                  }
-                });
-
-                // Input
-                textarea.addEventListener("input", () => {
-                  const length = textarea.value.length;
-
-                  // If within 4 seconds of last warning and user types valid input
-                  if (lastWarningTime && length <= maxLength && (Date.now() - lastWarningTime < 4000)) {
-                    if (warningTimeout) clearTimeout(warningTimeout);
-                    resetToSafeUI();
-                  } else {
-                    updateCount(); // normal update
-                  }
-                });
-
-                // If within 4 seconds of last warning and user click anywhere
-                document.addEventListener("click", () => {
-                  if (lastWarningTime && (Date.now() - lastWarningTime < 4000)) {
-                    if (warningTimeout) clearTimeout(warningTimeout);
-                    resetToSafeUI();
-                  }
-                });
-
-                // Paste handling
-                textarea.addEventListener("paste", (e) => {
-                  const pasteText = e.clipboardData.getData('text');
-                  const currentLength = textarea.value.length;
-
-                  if (currentLength + pasteText.length > maxLength) {
-                    e.preventDefault();
-                    showWarning(`Limit exceeded! Max ${maxLength} characters allowed.`);
-                  }
-                });
-
-                // Initial load
-                updateCount();
-              </script>
-            </form>
-
-
-            <script>
-              const contactForm = document.getElementById("contact-form");
-              const encodedRecipient = ["a2FiaXJzd2FyYW43OTI=", "Z21haWwuY29t"];
-              const formSubmitEndpoint = contactForm.dataset.formsubmitEndpoint.trim();
-              contactForm.action = `https://formsubmit.co/${formSubmitEndpoint || encodedRecipient.map(atob).join("@")}`;
-
-              contactForm.addEventListener("submit", function (e) {
-                const honeypot = this.querySelector("input[name='_honey']");
-                const requiredFields = [
-                  this.querySelector("#name"),
-                  this.querySelector("#email"),
-                  this.querySelector("#subject"),
-                  this.querySelector("#message")
-                ];
-
-                if (honeypot.value !== "") {
-                  e.preventDefault();
-                  return;
-                }
-
-                const hasEmptyField = requiredFields.some((field) => field.value.trim() === "");
-
-                if (hasEmptyField) {
-                  alert("Please fill in all fields with valid content.");
-                  e.preventDefault();
-                  return;
-                }
-
-                requiredFields.forEach((field) => {
-                  field.value = field.value.trim();
-                });
-              });
-            </script>
-
-          </div>
-
         </div>
+
+        <div class="info contact-details">
+          <p class="contact-alt">
+            Prefer LinkedIn?
+            <a href="https://www.linkedin.com/in/azmain-kabir" class="contact-linkedin" target="_blank" rel="noopener noreferrer" data-label="LinkedIn">
+              <i class="bi bi-linkedin" aria-hidden="true"></i> Message me there <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+            </a>
+          </p>
+        </div>
+        </div>
+
+        <script>
+          (function () {
+            const form = document.getElementById("contact-form");
+            const textarea = document.getElementById("message");
+            const charCount = document.getElementById("charCount");
+            const status = form.querySelector(".postcard-status");
+            const maxLength = 1000;
+            let warningTimeout = null;
+
+            const encodedRecipient = ["a2FiaXJzd2FyYW43OTI=", "Z21haWwuY29t"];
+            const formSubmitEndpoint = form.dataset.formsubmitEndpoint.trim();
+            form.action = `https://formsubmit.co/${formSubmitEndpoint || encodedRecipient.map(atob).join("@")}`;
+
+            // Character count, with a short warning when the limit is hit
+            const updateCount = () => {
+              const length = textarea.value.length;
+              charCount.textContent = `${length} / ${maxLength}`;
+              charCount.classList.toggle("is-full", length >= maxLength);
+              charCount.classList.remove("is-warning");
+            };
+            const showWarning = (message) => {
+              charCount.textContent = message;
+              charCount.classList.add("is-warning");
+              clearTimeout(warningTimeout);
+              warningTimeout = setTimeout(updateCount, 4000);
+            };
+            textarea.addEventListener("keydown", (e) => {
+              const allowedKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Tab"];
+              if (textarea.value.length >= maxLength && !allowedKeys.includes(e.key) && !e.metaKey && !e.ctrlKey && textarea.selectionStart === textarea.selectionEnd) {
+                e.preventDefault();
+                showWarning(`Limit reached: ${maxLength} characters max.`);
+              }
+            });
+            textarea.addEventListener("paste", (e) => {
+              const pasteText = e.clipboardData.getData("text");
+              const selected = textarea.selectionEnd - textarea.selectionStart;
+              if (textarea.value.length - selected + pasteText.length > maxLength) {
+                e.preventDefault();
+                showWarning(`Too long: ${maxLength} characters max.`);
+              }
+            });
+            textarea.addEventListener("input", () => { clearTimeout(warningTimeout); updateCount(); });
+            updateCount();
+
+            // Today's date on the postmark
+            const now = new Date();
+            const dateText = form.querySelector(".postmark-date");
+            const yearText = form.querySelector(".postmark-year");
+            if (dateText) dateText.textContent = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
+            if (yearText) yearText.textContent = now.getFullYear();
+
+            // The postmark and the stamp show the City and Country from the About section, so the
+            // location is written in one place only
+            const cityEl = document.querySelector('[data-profile="city"]');
+            const countryEl = document.querySelector('[data-profile="country"]');
+            const city = cityEl ? cityEl.textContent.trim() : "";
+            const country = countryEl ? countryEl.textContent.trim() : "";
+            const ringPath = form.querySelector(".postmark-ring textPath");
+            if (ringPath && (city || country)) {
+              const parts = [...city.split(","), country].map((part) => part.trim().toUpperCase()).filter(Boolean);
+              const once = `${parts.join(" \u00B7 ")} \u00B7`;
+              // a short place name goes round twice, like a real postmark, instead of spreading its letters out
+              const ring = once.length < 22 ? `${once} ${once}` : once;
+              ringPath.textContent = ring;
+              // long place names get smaller letters, so they still go once around the ring
+              ringPath.parentNode.style.fontSize = `${Math.min(9.6, 300 / ring.length).toFixed(2)}px`;
+            }
+            const stampCode = form.querySelector(".stamp-value");
+            if (stampCode && country) {
+              let code = "";
+              try {
+                const names = new Intl.DisplayNames(["en"], { type: "region" });
+                const wanted = country.toLowerCase();
+                for (let i = 0; i < 26 * 26 && !code; i += 1) {
+                  const candidate = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
+                  const name = names.of(candidate);
+                  // skip retired codes (DD for Germany, for one): they map to a current code
+                  const current = Intl.getCanonicalLocales(`und-${candidate}`)[0] === `und-${candidate}`;
+                  if (current && name && name !== candidate && name.toLowerCase() === wanted) code = candidate;
+                }
+              } catch (error) { /* older browsers: no code */ }
+              stampCode.textContent = code;
+              stampCode.hidden = !code;
+            }
+
+            // Sending: check the fields, tuck the card into the envelope, seal it, then submit
+            const fields = ["#name", "#email", "#subject", "#message"].map((selector) => form.querySelector(selector));
+            const scene = form.closest(".postcard-scene");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+            let sending = false;
+
+            const resetScene = () => {
+              sending = false;
+              scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-flying");
+              form.querySelector(".send-button").disabled = false;
+              status.textContent = "";
+            };
+
+            form.addEventListener("submit", (e) => {
+              e.preventDefault();
+              if (sending) return;
+              const honeypot = form.querySelector("input[name='_honey']");
+              if (honeypot.value !== "") return;
+
+              fields.forEach((field) => { field.value = field.value.trim(); });
+              const invalid = fields.find((field) => !field.checkValidity());
+              fields.forEach((field) => field.closest(".postcard-field, .postcard-message").classList.toggle("is-invalid", !field.checkValidity()));
+              if (invalid) {
+                status.textContent = invalid.type === "email" && invalid.value ? "Please check the email address." : "Please fill in every line of the postcard.";
+                status.classList.add("is-error");
+                invalid.focus();
+                return;
+              }
+              status.classList.remove("is-error");
+              sending = true;
+              form.querySelector(".send-button").disabled = true;
+              status.textContent = "Sending your postcard…";
+
+              if (reduceMotion.matches) {
+                HTMLFormElement.prototype.submit.call(form);
+                return;
+              }
+
+              // Fit the card into the envelope: the scale and the move are measured from the real layout
+              const cardRect = form.getBoundingClientRect();
+              const stage = scene.querySelector(".postcard-stage");
+              const stageRect = stage.getBoundingClientRect();
+              const envWidth = Math.min(440, stageRect.width * 0.84);
+              const envHeight = envWidth / 1.55;
+              const envTop = Math.max((stageRect.height - envHeight) / 2 + 30, 0);
+              stage.style.setProperty("--env-w", `${envWidth}px`);
+              stage.style.setProperty("--env-h", `${envHeight}px`);
+              stage.style.setProperty("--env-top", `${envTop}px`);
+              const envRect = {
+                left: stageRect.left + (stageRect.width - envWidth) / 2,
+                top: stageRect.top + envTop,
+                width: envWidth,
+                height: envHeight,
+                bottom: stageRect.top + envTop + envHeight
+              };
+              const scale = Math.min((envRect.width * 0.9) / cardRect.width, (envRect.height * 0.86) / cardRect.height);
+              const dx = (envRect.left + envRect.width / 2) - (cardRect.left + cardRect.width / 2);
+              const above = (envRect.top - (cardRect.height * scale * 0.55)) + (cardRect.height * scale / 2);
+              const inside = (envRect.bottom - (envRect.height * 0.07)) - (cardRect.height * scale / 2);
+              const centerY = cardRect.top + cardRect.height / 2;
+              scene.style.setProperty("--tuck-x", `${dx}px`);
+              scene.style.setProperty("--tuck-above", `${above - centerY}px`);
+              scene.style.setProperty("--tuck-inside", `${inside - centerY}px`);
+              scene.style.setProperty("--tuck-scale", scale.toFixed(4));
+
+              scene.classList.add("is-sending");
+              setTimeout(() => scene.classList.add("is-tucking"), 650);
+              setTimeout(() => scene.classList.add("is-sealed"), 1300);
+              setTimeout(() => scene.classList.add("is-flying"), 1950);
+              setTimeout(() => HTMLFormElement.prototype.submit.call(form), 2500);
+            });
+
+            fields.forEach((field) => field.addEventListener("input", () => {
+              field.closest(".postcard-field, .postcard-message").classList.remove("is-invalid");
+              if (status.classList.contains("is-error")) { status.textContent = ""; status.classList.remove("is-error"); }
+            }));
+
+            // Coming back to the page (back button) shows the card again, ready to write
+            window.addEventListener("pageshow", (event) => { if (event.persisted) resetScene(); });
+          })();
+        </script>
 
       </div>
     </section><!-- End Contact Section -->
