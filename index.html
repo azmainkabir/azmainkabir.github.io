@@ -33,6 +33,17 @@
 </head>
 
 <body class="dark-mode">
+  <!-- Apply the saved theme before anything paints (no flash of the wrong theme) -->
+  <script>
+    (() => {
+      let theme = localStorage.getItem("theme");
+      if (!["light", "dusk", "dark"].includes(theme)) theme = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      [document.documentElement, document.body].forEach((el) => {
+        el.classList.toggle("dark-mode", theme !== "light");
+        el.classList.toggle("dusk-mode", theme === "dusk");
+      });
+    })();
+  </script>
 
   <!-- ======= Mobile nav toggle button ======= -->
   <button class="mobile-nav-toggle d-xl-none" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="header">
@@ -42,12 +53,13 @@
       <span class="nav-line nav-line-bottom"></span>
     </span>
   </button>
-  <button id="dark-mode-toggle" class="dark-mode-button" type="button" aria-label="Switch to dark mode" aria-pressed="false">
-    <span class="theme-icon-morph" aria-hidden="true">
-      <i class="bx bx-moon icon-moon"></i>
-      <i class="bx bx-sun icon-sun"></i>
-    </span>
-  </button>
+  <!-- Theme switch: light / dusk / dark -->
+  <div id="theme-switch" class="theme-switch" role="radiogroup" aria-label="Colour theme" aria-expanded="false" data-theme="dark">
+    <span class="theme-switch-thumb" aria-hidden="true"></span>
+    <button type="button" class="theme-option" role="radio" data-theme-value="light" aria-checked="false" aria-label="Light theme" title="Light" tabindex="-1"><i class="bi bi-sun" aria-hidden="true"></i></button>
+    <button type="button" class="theme-option" role="radio" data-theme-value="dusk" aria-checked="false" aria-label="Dusk theme" title="Dusk" tabindex="-1"><i class="bi bi-sunset" aria-hidden="true"></i></button>
+    <button type="button" class="theme-option" role="radio" data-theme-value="dark" aria-checked="true" aria-label="Dark theme" title="Dark" tabindex="0"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+  </div>
   <!-- ======= Header ======= -->
   <header id="header" class="d-flex flex-column justify-content-center">
 
@@ -74,6 +86,10 @@
     <span class="hero-rays" aria-hidden="true"></span>
     <!-- Dark mode night sky: stars, aurora curtain and meteor shower (drawn in main.js), hidden behind the mountain -->
     <canvas class="hero-sky" aria-hidden="true"></canvas>
+    <!-- Theme switch only: a quick sunset (light -> dark) or sunrise (dark -> light) wash over the sky -->
+    <span class="hero-dusk" aria-hidden="true"></span>
+    <!-- Light mode: morning sun (glow, slowly turning rays, warm wash) -->
+    <span class="hero-sun" aria-hidden="true"><span class="hero-sun-body"><span class="hero-sun-rays"></span></span></span>
     <div class="container" data-aos="zoom-in" data-aos-delay="100">
       <h1>Azmain Kabir</h1>
       <p>
@@ -1459,44 +1475,108 @@
     <i class="bi bi-arrow-up-short"></i>
   </a>
   
-  <!-- Dark Mode Toggle Script -->
+  <!-- Theme Script: light / dusk / dark -->
   <script>
-    const toggleButton = document.getElementById("dark-mode-toggle");
-    const root = document.documentElement;
-    const body = document.body;
+    (() => {
+      const THEMES = ["light", "dusk", "dark"];
+      const root = document.documentElement;
+      const body = document.body;
+      const themeSwitch = document.getElementById("theme-switch");
+      const options = Array.from(themeSwitch.querySelectorAll(".theme-option"));
 
-    function syncThemeToggle() {
-      const isDarkMode = body.classList.contains("dark-mode");
-      root.classList.toggle("dark-mode", isDarkMode);
-      toggleButton.setAttribute("aria-pressed", isDarkMode ? "true" : "false");
-      toggleButton.setAttribute("aria-label", isDarkMode ? "Switch to light mode" : "Switch to dark mode");
-    }
-    
-    // Load user's preference from local storage, defaulting to dark mode.
-    const savedThemePreference = localStorage.getItem("dark-mode");
-    if (savedThemePreference === null || savedThemePreference === "enabled") {
-      body.classList.add("dark-mode");
-    } else {
-      body.classList.remove("dark-mode");
-    }
-    syncThemeToggle();
-    
-    toggleButton.addEventListener("click", () => {
-      body.classList.toggle("dark-mode");
-    
-      // Save user's preference in local storage
-      if (body.classList.contains("dark-mode")) {
-        localStorage.setItem("dark-mode", "enabled");
-      } else {
-        localStorage.setItem("dark-mode", "disabled");
+      // Dusk reuses the dark-mode structure (dark-mode + dusk-mode classes) with its own sunset colours
+      function applyTheme(theme) {
+        [root, body].forEach((el) => {
+          el.classList.toggle("dark-mode", theme !== "light");
+          el.classList.toggle("dusk-mode", theme === "dusk");
+        });
+        themeSwitch.dataset.theme = theme;
+        options.forEach((option) => {
+          const selected = option.dataset.themeValue === theme;
+          option.setAttribute("aria-checked", selected ? "true" : "false");
+          option.tabIndex = selected ? 0 : -1;
+        });
       }
-      syncThemeToggle();
-    
-      // Add a small effect for icon change
-      toggleButton.classList.add("toggle-animation");
-      setTimeout(() => toggleButton.classList.remove("toggle-animation"), 300);
-    });
 
+      function chooseTheme(theme) {
+        if (theme === themeSwitch.dataset.theme) return;
+        applyTheme(theme);
+        localStorage.setItem("theme", theme);
+        localStorage.setItem("dark-mode", theme === "light" ? "disabled" : "enabled"); // older key, kept in sync
+      }
+
+      // Saved choice (older visits only stored dark on/off); dark by default
+      let saved = localStorage.getItem("theme");
+      if (!THEMES.includes(saved)) saved = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      applyTheme(saved);
+
+      // Collapsed, the switch shows only the current theme.
+      // Mouse / trackpad: hovering expands it, leaving or choosing a theme collapses it.
+      // Touch: tapping expands it; choosing, tapping the current theme or tapping outside collapses it.
+      let leaveTimer = null;
+      let holdClosed = false; // after a choice, stay collapsed until the pointer leaves
+      const isOpen = () => themeSwitch.classList.contains("is-open");
+      function openSwitch() {
+        clearTimeout(leaveTimer);
+        themeSwitch.classList.add("is-open");
+        themeSwitch.setAttribute("aria-expanded", "true");
+      }
+      function closeSwitch() {
+        clearTimeout(leaveTimer);
+        themeSwitch.classList.remove("is-open");
+        themeSwitch.setAttribute("aria-expanded", "false");
+      }
+
+      themeSwitch.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        if (!holdClosed) openSwitch();
+      });
+      themeSwitch.addEventListener("pointerleave", (event) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        holdClosed = false;
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(closeSwitch, 220); // small grace period, so brushing past the edge doesn't snap it shut
+      });
+
+      options.forEach((option) => {
+        option.addEventListener("click", () => {
+          const value = option.dataset.themeValue;
+          if (!isOpen()) {
+            holdClosed = false;
+            openSwitch(); // tap (touch / keyboard), or a click while held closed
+          } else if (value === themeSwitch.dataset.theme) {
+            closeSwitch();
+            holdClosed = true;
+          } else {
+            chooseTheme(value); // the thumb slides to it as the switch folds around it
+            closeSwitch();
+            holdClosed = true;
+          }
+        });
+      });
+
+      document.addEventListener("pointerdown", (event) => {
+        if (isOpen() && !themeSwitch.contains(event.target)) closeSwitch();
+      });
+      themeSwitch.addEventListener("focusout", (event) => {
+        if (isOpen() && !themeSwitch.contains(event.relatedTarget)) closeSwitch();
+      });
+
+      // Keyboard: Enter/Space opens; arrow keys move between options; Escape closes
+      themeSwitch.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && isOpen()) {
+          closeSwitch();
+          return;
+        }
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        if (!isOpen()) openSwitch();
+        const index = (THEMES.indexOf(themeSwitch.dataset.theme) + step + THEMES.length) % THEMES.length;
+        chooseTheme(THEMES[index]);
+        options[index].focus();
+      });
+    })();
   </script>
 
             

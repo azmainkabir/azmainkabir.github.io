@@ -4747,138 +4747,210 @@ body.dark-mode.mobile-nav-active .mobile-nav-toggle::before {
   background: transparent;
 }
 
-.dark-mode-button {
+/*--------------------------------------------------------------
+# Theme switch: light / dusk / dark (pill with a sliding thumb)
+--------------------------------------------------------------*/
+.theme-switch {
+  --theme-option: 38px;
+  --theme-index: 2;
   position: fixed;
   top: 15px;
   right: 15px;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(5, 99, 187, 0.18);
-  border-radius: 50%;
-  cursor: pointer;
   z-index: 9999;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(5, 99, 187, 0.18);
+  border-radius: 999px;
   box-shadow: 0 12px 28px rgba(69, 80, 91, 0.16);
-  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.25s ease;
-  -webkit-tap-highlight-color: transparent;
+  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-.dark-mode-button .theme-icon-morph {
+.theme-switch[data-theme="light"] {
+  --theme-index: 0;
+}
+
+.theme-switch[data-theme="dusk"] {
+  --theme-index: 1;
+}
+
+.theme-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: var(--theme-option);
+  height: var(--theme-option);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd35c, #ff9d2e);
+  box-shadow: 0 6px 16px rgba(255, 157, 46, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transform: translateX(calc(var(--theme-index) * (var(--theme-option) + 2px)));
+}
+
+body.theme-ready .theme-switch-thumb {
+  transition: transform 0.5s cubic-bezier(0.34, 1.32, 0.5, 1), background 0.4s ease, box-shadow 0.4s ease;
+}
+
+.theme-switch[data-theme="dusk"] .theme-switch-thumb {
+  background: linear-gradient(135deg, #ffb07a, #ff6f9c 52%, #b14ad6);
+  box-shadow: 0 6px 18px rgba(255, 111, 156, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.theme-switch[data-theme="dark"] .theme-switch-thumb {
+  background: linear-gradient(135deg, #24476b, #0c1a2a);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(128, 216, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.theme-option {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-}
-
-.dark-mode-button .theme-icon-morph::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34px;
-  height: 34px;
+  width: var(--theme-option);
+  height: var(--theme-option);
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: rgba(5, 99, 187, 0.08);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.45);
-  transition: opacity 0.3s ease, transform 0.45s ease, background 0.3s ease;
-}
-
-.dark-mode-button i {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
+  background: transparent;
+  color: #6b7a89;
+  font-size: 18px;
   line-height: 1;
-  transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.3s ease;
+  cursor: pointer;
+  transition: color 0.3s ease, transform 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.dark-mode-button .icon-moon {
+.theme-option i {
+  line-height: 1;
+  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.theme-option:hover {
   color: #0563bb;
-  opacity: 1;
-  transform: scale(1) rotate(0deg);
 }
 
-.dark-mode-button .icon-sun {
-  color: #ffb300;
-  opacity: 0;
-  transform: scale(0.15) rotate(-120deg);
+.theme-option:hover i {
+  transform: scale(1.14) rotate(-8deg);
 }
 
-.dark-mode-button:hover,
-.dark-mode-button:focus {
-  border-color: rgba(5, 99, 187, 0.32);
-  box-shadow: 0 16px 32px rgba(5, 99, 187, 0.2);
-  transform: translateY(-1px);
+.theme-option[aria-checked="true"] {
+  color: #ffffff;
 }
 
-.dark-mode-button:focus {
-  outline: 3px solid rgba(5, 99, 187, 0.2);
-  outline-offset: 4px;
+.theme-option[aria-checked="true"] i {
+  transform: scale(1.06);
 }
 
-.dark-mode-button:hover .theme-icon-morph::before {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+.theme-switch[data-theme="dark"] .theme-option[aria-checked="true"] {
+  color: #80d8ff;
 }
 
-.dark-mode-button.toggle-animation .theme-icon-morph {
-  animation: iconMorphPulse 0.32s ease;
+.theme-option:focus {
+  outline: none;
 }
 
-body.dark-mode .dark-mode-button {
+.theme-option:focus-visible {
+  outline: 2px solid rgba(5, 99, 187, 0.55);
+  outline-offset: 2px;
+}
+
+/* Switch colours per theme */
+body.dark-mode .theme-switch {
   background: rgba(24, 24, 24, 0.94);
   border-color: rgba(128, 216, 255, 0.22);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
 }
 
-body.dark-mode .dark-mode-button .theme-icon-morph::before {
-  background: rgba(255, 204, 77, 0.14);
+body.dark-mode .theme-option {
+  color: #8a96a3;
 }
 
-body.dark-mode .dark-mode-button .icon-moon {
+body.dark-mode .theme-option:hover {
   color: #80d8ff;
+}
+
+body.dark-mode .theme-option:focus-visible {
+  outline-color: rgba(128, 216, 255, 0.6);
+}
+
+body.dusk-mode .theme-switch {
+  background: rgba(52, 26, 48, 0.94);
+  border-color: rgba(255, 140, 170, 0.3);
+  box-shadow: 0 12px 28px rgba(20, 6, 18, 0.4);
+}
+
+body.dusk-mode .theme-option {
+  color: #c9a3b6;
+}
+
+body.dusk-mode .theme-option:hover {
+  color: #ffb3c8;
+}
+
+body.dusk-mode .theme-option[aria-checked="true"] {
+  color: #ffffff;
+}
+
+body.dusk-mode .theme-option:focus-visible {
+  outline-color: rgba(255, 160, 190, 0.7);
+}
+
+/* Collapsed: only the current theme shows (the thumb sits on it); open: all three slide out to the left */
+.theme-option {
+  overflow: hidden;
+}
+
+.theme-switch:not(.is-open) {
+  gap: 0;
+}
+
+.theme-switch:not(.is-open)[data-theme] {
+  --theme-index: 0;
+}
+
+.theme-switch:not(.is-open) .theme-option[aria-checked="false"] {
+  width: 0;
   opacity: 0;
-  transform: scale(0.15) rotate(120deg);
+  pointer-events: none;
 }
 
-body.dark-mode .dark-mode-button .icon-sun {
-  color: #ffcc4d;
-  opacity: 1;
-  transform: scale(1) rotate(0deg);
+.theme-switch:not(.is-open) .theme-option[aria-checked="true"] {
+  cursor: pointer;
 }
 
-body.dark-mode .dark-mode-button:focus {
-  outline-color: rgba(128, 216, 255, 0.28);
-}
-
-@keyframes iconMorphPulse {
-  50% {
-    transform: scale(0.86) rotate(18deg);
+/* Touch screens: comfortable tap targets at every size (expanded it is still only ~130px wide) */
+@media (pointer: coarse) {
+  .theme-switch,
+  .theme-switch[data-theme] {
+    --theme-option: 40px;
   }
 }
 
-/* Adjustments for smaller devices */
-@media screen and (max-width: 992px) {
-  .dark-mode-button {
-    top: 15px;
-    right: 15px;
-  }
+body.theme-ready .theme-switch {
+  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease, gap 0.35s ease;
+}
+
+body.theme-ready .theme-option {
+  transition: color 0.3s ease, width 0.38s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.25s ease;
 }
 
 @media screen and (max-width: 576px) {
-  .dark-mode-button {
-    top: 15px;
+  .theme-switch {
+    --theme-option: 34px;
     right: 12px;
+  }
+
+  .theme-option {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-thumb,
+  .theme-option i {
+    transition: none;
   }
 }
 
@@ -5603,4 +5675,1220 @@ body:not(.is-loaded) #hero .hero-rays {
 #hero.is-offscreen .hero-aurora::after,
 #hero.is-offscreen .hero-signal {
   animation-play-state: paused;
+}
+
+/*--------------------------------------------------------------
+# Sun (light + dusk) and theme-switch sky transitions
+# One sun for all three themes. Its position depends on the theme:
+#   light: high in the sky   dusk: low, just above the ridge   dark: set (hidden)
+# With body.theme-ready (added after load) it glides between them, so every
+# switch is a sunrise or a sunset. Transform/opacity only.
+--------------------------------------------------------------*/
+body:not(.dark-mode) #hero .hero-aurora,
+body.dusk-mode #hero .hero-aurora {
+  display: none; /* aurora only at night: no paint, no animation */
+}
+
+#hero .hero-sun {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+body:not(.dark-mode) #hero .hero-sun,
+body.dusk-mode #hero .hero-sun {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sky washes: daylight (::before) and sunset (::after), cross-faded by theme */
+#hero .hero-sun::before,
+#hero .hero-sun::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+#hero .hero-sun::before {
+  background:
+    radial-gradient(ellipse 70% 60% at 80% 10%, rgba(255, 226, 160, 0.26), rgba(255, 220, 160, 0.12) 40%, rgba(255, 220, 170, 0) 75%),
+    linear-gradient(205deg, rgba(255, 236, 196, 0.22) 0%, rgba(255, 240, 210, 0.08) 38%, rgba(255, 255, 255, 0) 62%);
+}
+
+#hero .hero-sun::after {
+  background:
+    radial-gradient(ellipse 58% 42% at 86% 50%, rgba(255, 158, 96, 0.5), rgba(255, 112, 128, 0.3) 38%, rgba(214, 92, 168, 0.12) 64%, rgba(214, 92, 168, 0) 86%),
+    linear-gradient(180deg, rgba(92, 52, 140, 0.32) 0%, rgba(196, 88, 156, 0.2) 34%, rgba(255, 132, 112, 0.26) 56%, rgba(255, 150, 120, 0) 80%);
+}
+
+body:not(.dark-mode) #hero .hero-sun::before,
+body.dusk-mode #hero .hero-sun::after {
+  opacity: 1;
+}
+
+/* The sun itself: a point at its centre carrying the disc (light + warm versions) and the rays */
+#hero .hero-sun-body {
+  position: absolute;
+  left: 80%;
+  top: 13%;
+  width: 0;
+  height: 0;
+  transform: translate3d(0, 0, 0);
+}
+
+body.dusk-mode #hero .hero-sun-body {
+  transform: translate3d(6vw, 33vh, 0); /* low, just above the ridge on the right */
+}
+
+body.dark-mode:not(.dusk-mode) #hero .hero-sun-body {
+  transform: translate3d(4vw, 52vh, 0); /* below the horizon */
+}
+
+#hero .hero-sun-body::before,
+#hero .hero-sun-body::after {
+  content: "";
+  position: absolute;
+  left: -360px;
+  top: -360px;
+  width: 720px;
+  height: 720px;
+}
+
+#hero .hero-sun-body::before {
+  background: radial-gradient(circle, rgba(255, 255, 250, 1) 0 34px, rgba(255, 249, 225, 0.92) 44px, rgba(255, 232, 170, 0.55) 70px, rgba(255, 214, 140, 0.26) 120px, rgba(255, 205, 130, 0.1) 220px, rgba(255, 205, 130, 0) 360px);
+}
+
+/* Setting sun: bigger, deep orange-gold, glowing into pink */
+#hero .hero-sun-body::after {
+  background: radial-gradient(circle, rgba(255, 236, 200, 1) 0 30px, rgba(255, 196, 120, 0.95) 42px, rgba(255, 140, 90, 0.6) 72px, rgba(255, 110, 120, 0.3) 130px, rgba(230, 90, 150, 0.12) 230px, rgba(230, 90, 150, 0) 360px);
+  opacity: 0;
+}
+
+body.dusk-mode #hero .hero-sun-body::before {
+  opacity: 0;
+}
+
+body.dusk-mode #hero .hero-sun-body::after {
+  opacity: 1;
+}
+
+/* Soft rays around the sun, turning very slowly (transform only) */
+#hero .hero-sun-rays {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(1100px, 90vw);
+  height: min(1100px, 90vw);
+  margin: calc(min(1100px, 90vw) / -2) 0 0 calc(min(1100px, 90vw) / -2);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg,
+    rgba(255, 228, 160, 0.2) 0deg 3deg,
+    rgba(255, 228, 160, 0) 7deg 15deg,
+    rgba(255, 238, 190, 0.14) 17deg 19deg,
+    rgba(255, 238, 190, 0) 23deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 4%, #000 9%, rgba(0, 0, 0, 0.55) 24%, rgba(0, 0, 0, 0.18) 40%, transparent 54%);
+  mask-image: radial-gradient(circle, transparent 0 4%, #000 9%, rgba(0, 0, 0, 0.55) 24%, rgba(0, 0, 0, 0.18) 40%, transparent 54%);
+  will-change: transform;
+  animation: sunRaysTurn 140s linear infinite;
+}
+
+body.dusk-mode #hero .hero-sun-rays {
+  opacity: 0.55; /* the low sun's rays are softer */
+}
+
+@keyframes sunRaysTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Glide between themes (only after load, so the saved theme never animates in) */
+body.theme-ready #hero .hero-sun {
+  transition: opacity 1.1s ease, visibility 1.1s;
+}
+
+body.theme-ready #hero .hero-sun::before,
+body.theme-ready #hero .hero-sun::after,
+body.theme-ready #hero .hero-sun-body::before,
+body.theme-ready #hero .hero-sun-body::after,
+body.theme-ready #hero .hero-sun-rays {
+  transition: opacity 1.1s ease;
+}
+
+body.theme-ready #hero .hero-sun-body {
+  transition: transform 1.1s cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+
+@media (max-width: 992px) {
+  #hero .hero-sun::before {
+    background: linear-gradient(205deg, rgba(255, 236, 196, 0.2) 0%, rgba(255, 255, 255, 0) 50%);
+  }
+
+  #hero .hero-sun-body {
+    left: 84%;
+    top: 9%;
+  }
+
+  body.dusk-mode #hero .hero-sun-body {
+    transform: translate3d(4vw, 14vh, 0); /* stays above the centred heading on phones */
+  }
+
+  #hero .hero-sun-body::before {
+    background: radial-gradient(circle, rgba(255, 255, 250, 1) 0 24px, rgba(255, 249, 225, 0.9) 32px, rgba(255, 232, 170, 0.5) 52px, rgba(255, 214, 140, 0.22) 90px, rgba(255, 205, 130, 0.08) 160px, rgba(255, 205, 130, 0) 260px);
+  }
+
+  #hero .hero-sun-body::after {
+    background: radial-gradient(circle, rgba(255, 236, 200, 1) 0 22px, rgba(255, 196, 120, 0.95) 31px, rgba(255, 140, 90, 0.55) 54px, rgba(255, 110, 120, 0.26) 100px, rgba(230, 90, 150, 0.1) 170px, rgba(230, 90, 150, 0) 260px);
+  }
+
+  #hero .hero-sun::after {
+    background:
+      radial-gradient(ellipse 80% 40% at 88% 24%, rgba(255, 158, 96, 0.45), rgba(255, 112, 128, 0.26) 40%, rgba(214, 92, 168, 0) 85%),
+      linear-gradient(180deg, rgba(92, 52, 140, 0.3) 0%, rgba(196, 88, 156, 0.18) 34%, rgba(255, 132, 112, 0.2) 56%, rgba(255, 150, 120, 0) 80%);
+  }
+}
+
+/* ---- Sky sweep while switching: the old sky fades out through a sunset/dawn glow ----
+   main.js sets #hero.theme-shift with data-theme-from / data-theme-to for ~1.1s */
+#hero .hero-dusk {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2; /* above the aurora and stars, below the text (.container is 3) */
+  pointer-events: none;
+}
+
+#hero .hero-dusk::before,
+#hero .hero-dusk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+#hero.theme-shift .hero-dusk {
+  display: block;
+}
+
+#hero.theme-shift .hero-sun {
+  z-index: 2; /* the moving sun stays above the sweep */
+}
+
+#hero.theme-shift .hero-dusk::before {
+  animation: duskSkyFade 1.1s ease-in-out forwards;
+}
+
+#hero.theme-shift[data-theme-from="light"] .hero-dusk::before {
+  background: linear-gradient(90deg, rgba(247, 251, 255, 0.97) 0%, rgba(247, 251, 255, 0.86) 46%, rgba(247, 251, 255, 0.6) 100%);
+}
+
+#hero.theme-shift[data-theme-from="dusk"] .hero-dusk::before {
+  background: linear-gradient(90deg, rgba(48, 24, 46, 0.94) 0%, rgba(72, 34, 64, 0.82) 48%, rgba(150, 70, 110, 0.55) 100%);
+}
+
+#hero.theme-shift[data-theme-from="dark"] .hero-dusk::before {
+  background: linear-gradient(90deg, rgba(18, 18, 18, 0.96) 0%, rgba(18, 22, 28, 0.9) 48%, rgba(18, 24, 32, 0.78) 100%);
+}
+
+/* Sunset glow (towards dusk or night) */
+#hero.theme-shift .hero-dusk::after {
+  background:
+    radial-gradient(ellipse 60% 50% at 82% 48%, rgba(255, 150, 70, 0.7), rgba(255, 110, 90, 0.35) 45%, transparent 75%),
+    linear-gradient(0deg, rgba(255, 128, 64, 0.55) 0%, rgba(255, 96, 128, 0.38) 32%, rgba(132, 72, 170, 0.28) 58%, rgba(40, 40, 90, 0.15) 80%, transparent 100%);
+  animation: duskGlow 1.1s ease-in-out forwards;
+}
+
+/* Dawn glow (towards day): softer peach and rose */
+#hero.theme-shift[data-theme-to="light"] .hero-dusk::after {
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 40%, rgba(255, 190, 120, 0.6), rgba(255, 150, 160, 0.3) 45%, transparent 75%),
+    linear-gradient(0deg, rgba(255, 170, 110, 0.45) 0%, rgba(255, 150, 170, 0.3) 35%, rgba(180, 160, 230, 0.18) 62%, transparent 100%);
+}
+
+@keyframes duskSkyFade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes duskGlow {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+body:not(.is-loaded) #hero .hero-sun-rays,
+#hero.is-offscreen .hero-sun-rays {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .hero-sun-rays {
+    animation: none;
+  }
+
+  #hero .hero-dusk {
+    display: none !important;
+  }
+
+  body.theme-ready #hero .hero-sun,
+  body.theme-ready #hero .hero-sun::before,
+  body.theme-ready #hero .hero-sun::after,
+  body.theme-ready #hero .hero-sun-body,
+  body.theme-ready #hero .hero-sun-body::before,
+  body.theme-ready #hero .hero-sun-body::after,
+  body.theme-ready #hero .hero-sun-rays {
+    transition: none;
+  }
+}
+
+/* ===== DUSK THEME: generated from the dark-mode rules (colours remapped to a sunset palette) ===== */
+body.dusk-mode .portfolio-details {
+  color: rgb(240, 220, 226);
+}
+
+body.dusk-mode .portfolio-details .portfolio-details-slider img {
+  border: 1px solid rgba(237, 146, 174, 0.16);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.34);
+}
+
+body.dusk-mode .portfolio-details .portfolio-details-slider .swiper-pagination .swiper-pagination-bullet {
+  background: rgba(237, 146, 174, 0.1);
+  border-color: rgba(237, 146, 174, 0.72);
+}
+
+body.dusk-mode .portfolio-details .portfolio-details-slider .swiper-pagination .swiper-pagination-bullet-active {
+  background: rgb(237, 146, 174);
+  box-shadow: 0 0 14px rgba(237, 146, 174, 0.42);
+}
+
+body.dusk-mode .portfolio-details .portfolio-info {
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.9), rgba(38, 17, 30, 0.94));
+  border-color: rgba(237, 146, 174, 0.2);
+  box-shadow: 0 22px 46px rgba(7, 4, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+body.dusk-mode .portfolio-details .portfolio-info h3 {
+  color: rgb(252, 245, 247);
+  border-bottom-color: rgba(237, 146, 174, 0.18);
+}
+
+body.dusk-mode .portfolio-details .portfolio-info ul,
+body.dusk-mode .portfolio-details .portfolio-description p {
+  color: rgb(228, 201, 209);
+}
+
+body.dusk-mode .portfolio-details .portfolio-info strong,
+body.dusk-mode .portfolio-details .portfolio-description h2 {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode {
+  color: rgb(233, 215, 221);
+  background-color: rgb(51, 30, 43);
+}
+
+html.dusk-mode {
+  scrollbar-color: rgba(237, 146, 174, 0.48) rgb(48, 23, 39);
+}
+
+html.dusk-mode::-webkit-scrollbar-track,
+body.dusk-mode::-webkit-scrollbar-track {
+  background: rgb(48, 23, 39);
+}
+
+html.dusk-mode::-webkit-scrollbar-thumb,
+body.dusk-mode::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(237, 146, 174, 0.68), rgba(220, 41, 107, 0.5));
+  border: 3px solid rgb(48, 23, 39);
+}
+
+html.dusk-mode::-webkit-scrollbar-thumb:hover,
+body.dusk-mode::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(237, 146, 174, 0.9), rgba(220, 41, 107, 0.72));
+}
+
+body.dusk-mode a {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode a:hover {
+  color: rgb(228, 91, 133);
+}
+
+body.dusk-mode h1,
+body.dusk-mode h2,
+body.dusk-mode h3,
+body.dusk-mode h4,
+body.dusk-mode h5,
+body.dusk-mode h6 {
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode .back-to-top {
+  background-color: rgb(81, 48, 69);
+}
+
+body.dusk-mode .back-to-top i {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode #preloader {
+  background: rgb(33, 19, 28);
+}
+
+body.dusk-mode #preloader:before {
+  border: 6px solid rgb(237, 146, 174);
+  border-top-color: rgb(33, 19, 28);
+  border-bottom-color: rgb(33, 19, 28);
+}
+
+@media (max-width: 992px) {
+  body.dusk-mode #header {
+    background: linear-gradient(145deg, rgba(63, 33, 52, 0.94), rgba(38, 17, 30, 0.96)),
+        rgb(48, 23, 39);
+    border: 1px solid rgba(237, 146, 174, 0.18);
+    box-shadow: 0 26px 60px rgba(7, 4, 6, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+}
+
+body.dusk-mode.mobile-nav-active::before {
+  background: rgba(22, 9, 17, 0.5);
+}
+
+body.dusk-mode .nav-menu a span {
+  color: rgb(202, 169, 179);
+}
+
+body.dusk-mode .nav-menu a {
+  background: linear-gradient(135deg, rgba(30, 13, 24, 0.82), rgba(51, 24, 41, 0.72));
+  border: 1px solid rgba(237, 146, 174, 0.16);
+  color: rgb(228, 201, 209);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(7, 4, 6, 0.18);
+}
+
+body.dusk-mode .nav-menu a:hover,
+body.dusk-mode .nav-menu a:focus,
+body.dusk-mode .nav-menu li:hover > a,
+body.dusk-mode .nav-menu .active,
+body.dusk-mode .nav-menu .active:focus {
+  background: linear-gradient(135deg, rgba(219, 36, 96, 0.98), rgba(113, 48, 89, 0.94) 44%, rgba(38, 16, 30, 0.98)),
+    rgb(73, 31, 58);
+  border-color: rgba(237, 146, 174, 0.5);
+  color: rgb(252, 245, 247);
+  box-shadow: 0 16px 34px rgba(7, 4, 6, 0.28), 0 10px 24px rgba(220, 41, 107, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body.dusk-mode .nav-menu .active span,
+body.dusk-mode .nav-menu .active:focus span,
+body.dusk-mode .nav-menu a:hover span,
+body.dusk-mode .nav-menu a:focus span,
+body.dusk-mode .nav-menu li:hover > a span {
+  color: rgb(252, 245, 247);
+}
+
+body.dusk-mode .nav-menu a i {
+  color: rgb(242, 172, 194);
+}
+
+body.dusk-mode .nav-menu a:hover i,
+body.dusk-mode .nav-menu a:focus i,
+body.dusk-mode .nav-menu .active i,
+body.dusk-mode .nav-menu .active:focus i {
+  color: rgb(255, 255, 255);
+  text-shadow: 0 0 14px rgba(237, 146, 174, 0.5);
+}
+
+body.dusk-mode #hero::before {
+  background: linear-gradient(90deg, rgba(33, 19, 28, 0.92) 0%, rgba(33, 19, 28, 0.82) 48%, rgba(33, 19, 28, 0.58) 100%);
+}
+
+body.dusk-mode #hero::after {
+  background-image: radial-gradient(circle at 18% 24%, rgba(220, 41, 107, 0.2) 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 58%, rgba(237, 146, 174, 0.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 28%, rgba(255, 154, 77, 0.12) 0 2px, transparent 3px),
+    
+    radial-gradient(ellipse 34% 42% at 20% 25%, rgba(220, 41, 107, 0.1) 0%, rgba(220, 41, 107, 0.085) 14%, rgba(220, 41, 107, 0.06) 30%, rgba(220, 41, 107, 0.035) 48%, rgba(220, 41, 107, 0.016) 66%, rgba(220, 41, 107, 0.005) 84%, rgba(220, 41, 107, 0.0) 100%),
+    radial-gradient(ellipse 30% 36% at 76% 18%, rgba(255, 154, 77, 0.06) 0%, rgba(255, 154, 77, 0.04) 25%, rgba(255, 154, 77, 0.018) 55%, rgba(255, 154, 77, 0.005) 80%, rgba(255, 154, 77, 0.0) 100%);
+}
+
+body.dusk-mode #hero h1,
+body.dusk-mode #hero p,
+body.dusk-mode #hero .social-links {
+  color: rgb(207, 167, 180);
+}
+
+body.dusk-mode #hero p {
+  color: rgb(207, 167, 180);
+}
+
+body.dusk-mode #hero p span {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode #hero .hero-summary {
+  color: rgb(223, 195, 204);
+}
+
+body.dusk-mode #hero .hero-button.primary {
+  background: linear-gradient(135deg, rgba(219, 36, 96, 0.98), rgba(113, 48, 89, 0.96) 42%, rgba(38, 16, 30, 0.98)),
+    rgb(73, 31, 58);
+  border: 1px solid rgba(237, 146, 174, 0.56);
+  color: rgb(252, 245, 247);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.36), 0 14px 30px rgba(220, 41, 107, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+body.dusk-mode #hero .hero-button.secondary {
+  background: rgba(30, 13, 24, 0.34);
+  border-color: rgba(237, 146, 174, 0.32);
+  color: rgb(245, 194, 210);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px rgba(7, 4, 6, 0.18);
+}
+
+body.dusk-mode #hero .hero-button.primary:hover,
+body.dusk-mode #hero .hero-button.primary:focus {
+  color: rgb(255, 255, 255);
+  box-shadow: 0 22px 48px rgba(7, 4, 6, 0.38), 0 18px 36px rgba(220, 41, 107, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+body.dusk-mode #hero .hero-button.secondary:hover,
+body.dusk-mode #hero .hero-button.secondary:focus {
+  background: rgba(51, 24, 41, 0.68);
+  border-color: rgba(237, 146, 174, 0.5);
+  color: rgb(251, 234, 239);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 32px rgba(7, 4, 6, 0.28);
+}
+
+body.dusk-mode #hero .tech-chip {
+  background: linear-gradient(180deg, rgba(59, 29, 48, 0.82), rgba(32, 14, 25, 0.5)),
+    rgba(38, 16, 30, 0.34);
+  border-color: rgba(237, 146, 174, 0.2);
+  color: rgb(227, 185, 198);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.06);
+}
+
+body.dusk-mode #hero .tech-chip::before {
+  background: rgb(220, 41, 107);
+  box-shadow: 0 0 12px rgba(220, 41, 107, 0.65);
+}
+
+body.dusk-mode #hero .social-links a {
+  background: rgba(38, 16, 30, 0.48);
+  border-color: rgba(237, 146, 174, 0.16);
+  color: rgb(227, 185, 198);
+  box-shadow: inset 0 1px 0 rgba(237, 146, 174, 0.08), 0 14px 28px rgba(7, 4, 6, 0.28);
+}
+
+body.dusk-mode #hero .social-links a:hover,
+body.dusk-mode #hero .social-links a:focus {
+  background: rgba(58, 25, 46, 0.76);
+  border-color: rgba(237, 146, 174, 0.34);
+  color: rgb(237, 146, 174);
+  box-shadow: inset 0 1px 0 rgba(237, 146, 174, 0.12), 0 18px 34px rgba(7, 4, 6, 0.34), 0 0 18px rgba(237, 146, 174, 0.12);
+}
+
+body.dusk-mode #hero .social-links a:focus {
+  outline-color: rgba(237, 146, 174, 0.26);
+}
+
+body.dusk-mode #hero .hero-button.terminal-launch {
+  border-color: rgba(237, 146, 174, 0.32);
+  background: linear-gradient(180deg, rgb(48, 25, 39), rgb(26, 11, 21));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 30px rgba(7, 4, 6, 0.4);
+}
+
+body.dusk-mode #hero .hero-button.terminal-launch:hover,
+body.dusk-mode #hero .hero-button.terminal-launch:focus-visible {
+  border-color: rgba(220, 41, 107, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 36px rgba(7, 4, 6, 0.45), 0 0 0 4px rgba(220, 41, 107, 0.14);
+}
+
+body.dusk-mode section {
+  background-color: rgb(51, 30, 43);
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode main > section {
+  background: linear-gradient(180deg, rgb(51, 30, 43) 0%, rgb(53, 31, 45) 100%);
+}
+
+body.dusk-mode main > section.section-bg {
+  background: linear-gradient(180deg, rgb(51, 30, 44) 0%, rgb(45, 26, 38) 100%);
+}
+
+body.dusk-mode main > section::before {
+  background-image: radial-gradient(circle at 18% 26%, rgba(220, 41, 107, 0.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 74% 34%, rgba(237, 146, 174, 0.1) 0 1px, transparent 2px),
+    linear-gradient(118deg, transparent 0 20%, rgba(237, 146, 174, 0.052) 20.15%, transparent 20.45% 100%),
+    linear-gradient(32deg, transparent 0 62%, rgba(220, 41, 107, 0.052) 62.15%, transparent 62.45% 100%),
+    radial-gradient(ellipse at 86% 12%, rgba(220, 41, 107, 0.075), transparent 32%),
+    radial-gradient(ellipse at 10% 88%, rgba(237, 146, 174, 0.065), transparent 34%);
+}
+
+body.dusk-mode main > section::after {
+  background: rgb(220, 41, 107);
+  box-shadow: 0 0 12px rgba(220, 41, 107, 0.82),
+    0 0 28px rgba(220, 41, 107, 0.28),
+    42vw 18vh 0 -1px rgba(237, 146, 174, 0.82),
+    42vw 18vh 18px 0 rgba(237, 146, 174, 0.24);
+}
+
+body.dusk-mode main > section:nth-of-type(even)::after {
+  background: rgb(237, 146, 174);
+  box-shadow: 0 0 12px rgba(237, 146, 174, 0.78),
+    0 0 28px rgba(237, 146, 174, 0.24),
+    -38vw 24vh 0 -1px rgba(220, 41, 107, 0.82),
+    -38vw 24vh 18px 0 rgba(220, 41, 107, 0.24);
+}
+
+body.dusk-mode .section-title h2 {
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode .section-title h2::before {
+  background: rgb(106, 62, 90);
+}
+
+body.dusk-mode .section-title h2::after {
+  background: rgb(237, 146, 174);
+}
+
+body.dusk-mode .about .content h3 {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .about .content ul i {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .about .career-journey {
+  border-color: rgba(237, 146, 174, 0.16);
+  background: radial-gradient(circle at 0% 0%, rgba(220, 41, 107, 0.08), transparent 42%),
+    radial-gradient(circle at 100% 100%, rgba(237, 146, 174, 0.06), transparent 46%),
+    linear-gradient(180deg, rgb(71, 42, 60), rgb(59, 35, 50));
+  box-shadow: 0 18px 40px rgba(7, 4, 6, 0.3);
+}
+
+body.dusk-mode .about .career-heading,
+body.dusk-mode .about .career-detail-title {
+  color: rgb(251, 234, 239);
+}
+
+body.dusk-mode .about .career-sub,
+body.dusk-mode .about .career-org,
+body.dusk-mode .about .career-detail-text {
+  color: rgb(205, 161, 176);
+}
+
+body.dusk-mode .about .career-btn {
+  border-color: rgba(237, 146, 174, 0.24);
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98));
+  color: rgb(251, 234, 239);
+  box-shadow: 0 12px 28px rgba(7, 4, 6, 0.3);
+}
+
+body.dusk-mode .about .career-btn:hover,
+body.dusk-mode .about .career-btn:focus-visible {
+  border-color: rgba(237, 146, 174, 0.4);
+  box-shadow: 0 14px 30px rgba(7, 4, 6, 0.34), 0 0 0 5px rgba(237, 146, 174, 0.08);
+}
+
+body.dusk-mode .about .career-next i {
+  background: rgba(237, 146, 174, 0.14);
+  color: rgb(237, 146, 174);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.2);
+}
+
+body.dusk-mode .about .career-detail-typed.is-typing::after {
+  background: rgb(220, 41, 107);
+}
+
+body.dusk-mode .about .career-track::after {
+  background: linear-gradient(90deg, rgb(237, 146, 174), rgb(220, 41, 107));
+}
+
+body.dusk-mode .about .career-dot {
+  border-color: rgba(237, 146, 174, 0.18);
+  background: rgb(56, 30, 46);
+  color: rgba(237, 146, 174, 0.3);
+}
+
+body.dusk-mode .about .career-stop.is-revealed .career-dot,
+body.dusk-mode .about .career-node:hover .career-dot {
+  border-color: rgb(237, 146, 174);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .about .career-stop.is-active .career-dot {
+  background: linear-gradient(135deg, rgb(221, 77, 118), rgb(219, 36, 103));
+  color: rgb(255, 255, 255);
+  box-shadow: 0 0 0 6px rgba(237, 146, 174, 0.12), 0 10px 22px rgba(7, 4, 6, 0.35);
+}
+
+body.dusk-mode .about .career-date,
+body.dusk-mode .about .career-detail-meta {
+  color: rgb(220, 41, 107);
+}
+
+body.dusk-mode .about .career-role {
+  color: rgb(243, 213, 221);
+}
+
+body.dusk-mode .about .career-stop.is-active .career-role {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .about .career-detail {
+  border-color: rgba(237, 146, 174, 0.12);
+  background: rgba(237, 146, 174, 0.05);
+}
+
+body.dusk-mode .about .career-detail-count {
+  background: rgba(237, 146, 174, 0.12);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .skills .progress-bar-wrap {
+  background: rgb(81, 48, 69);
+}
+
+body.dusk-mode .skills .progress-bar {
+  background-color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .skills .progress .skill {
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode .skills .skills-group-title {
+  border-bottom-color: rgba(237, 146, 174, 0.14);
+  color: rgb(251, 234, 239);
+}
+
+body.dusk-mode .skills .skills-group-title i {
+  border: 1px solid rgba(237, 146, 174, 0.26);
+  background: linear-gradient(145deg, rgb(66, 37, 55), rgb(45, 25, 38));
+  color: rgb(237, 146, 174);
+  box-shadow: 0 6px 14px rgba(7, 4, 6, 0.32),
+    0 0 0 3px rgba(237, 146, 174, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.dusk-mode .skills .skill-note {
+  color: rgb(191, 159, 168);
+}
+
+body.dusk-mode .resume .resume-content::after {
+  background: linear-gradient(180deg, rgba(33, 19, 28, 0.0), rgba(33, 19, 28, 0.96) 46%, rgb(33, 19, 28) 82%),
+    radial-gradient(ellipse at bottom, rgba(237, 146, 174, 0.16), transparent 64%);
+}
+
+body.dusk-mode .resume .resume-item::before {
+  background: rgb(51, 30, 43);
+  border: 2px solid rgb(237, 146, 174);
+}
+
+body.dusk-mode .resume .resume-title {
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode .resume .resume-content.resume-dragging {
+  box-shadow: inset 0 -10px 0 rgba(237, 146, 174, 0.1);
+}
+
+body.dusk-mode .resume .resume-item::after {
+  background: rgb(237, 146, 174);
+}
+
+body.dusk-mode .resume .resume-item .name-place {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .resume .resume-item .date {
+  background: rgb(81, 48, 69);
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode .resume .resume-item .title {
+  color: rgb(220, 41, 107);
+}
+
+body.dusk-mode .resume .resume-zipper-button {
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98)),
+    rgb(48, 23, 39);
+  border: 1px solid rgba(237, 146, 174, 0.24);
+  color: rgb(251, 234, 239);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.dusk-mode .resume .resume-action-button {
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98)),
+    rgb(48, 23, 39);
+  border: 1px solid rgba(237, 146, 174, 0.24);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.34), 0 0 0 1px rgba(237, 146, 174, 0.08);
+}
+
+body.dusk-mode .resume .resume-action-button::before {
+  background: linear-gradient(120deg, transparent 0%, rgba(237, 146, 174, 0.18) 42%, transparent 72%);
+}
+
+body.dusk-mode .resume .resume-action-button:hover,
+body.dusk-mode .resume .resume-action-button:focus {
+  background: linear-gradient(145deg, rgba(67, 36, 56, 0.94), rgba(35, 19, 29, 0.98)),
+    rgb(48, 23, 39);
+  border-color: rgba(237, 146, 174, 0.36);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 22px 46px rgba(7, 4, 6, 0.34), 0 10px 22px rgba(237, 146, 174, 0.16);
+}
+
+body.dusk-mode .resume .resume-zipper-button:hover,
+body.dusk-mode .resume .resume-zipper-button:focus {
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+body.dusk-mode .resume .zipper-track {
+  background: rgba(22, 9, 17, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.18);
+}
+
+body.dusk-mode .resume .zipper-open-teeth::before,
+body.dusk-mode .resume .zipper-open-teeth::after,
+body.dusk-mode .resume .zipper-teeth::before,
+body.dusk-mode .resume .zipper-teeth::after {
+  background: linear-gradient(180deg, rgba(237, 146, 174, 0.28), rgba(237, 146, 174, 0.14)),
+    repeating-linear-gradient(180deg, rgba(251, 234, 239, 0.92) 0 2px, transparent 2px 6px);
+}
+
+body.dusk-mode .resume .zipper-pull {
+  background: rgb(237, 146, 174);
+  box-shadow: 0 8px 18px rgba(7, 4, 6, 0.32), 0 0 18px rgba(237, 146, 174, 0.22);
+}
+
+body.dusk-mode .resume .zipper-pull::after {
+  border-color: rgb(54, 23, 42);
+}
+
+body.dusk-mode .resume .resume-zipper-button i {
+  color: rgb(237, 146, 174);
+  background: rgba(237, 146, 174, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.18);
+}
+
+body.dusk-mode .resume .resume-action-button i {
+  color: rgb(237, 146, 174);
+  background: rgba(237, 146, 174, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.18);
+}
+
+body.dusk-mode .portfolio #portfolio-flters {
+  background: rgba(51, 30, 43, 0.76);
+  border-color: rgba(237, 146, 174, 0.14);
+  box-shadow: 0 12px 28px rgba(7, 4, 6, 0.24);
+}
+
+body.dusk-mode .portfolio #portfolio-flters li:hover,
+body.dusk-mode .portfolio #portfolio-flters li.filter-active {
+  background: rgba(237, 146, 174, 0.11);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .portfolio #portfolio-flters li {
+  color: rgb(183, 121, 142);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap {
+  background: linear-gradient(90deg, rgba(237, 146, 174, 0.32), rgba(220, 41, 107, 0.24), rgba(255, 110, 0, 0.12)) top left / 100% 3px no-repeat,
+    radial-gradient(circle at 18% 20%, rgba(220, 41, 107, 0.12), transparent 26%),
+    radial-gradient(circle at 86% 12%, rgba(237, 146, 174, 0.09), transparent 24%),
+    linear-gradient(135deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98));
+  border-color: rgba(237, 146, 174, 0.1);
+  box-shadow: 0 10px 24px rgba(7, 4, 6, 0.18);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap::before {
+  background: linear-gradient(180deg, rgba(44, 21, 36, 0.9), rgba(38, 17, 30, 0.94)),
+    linear-gradient(135deg, rgba(237, 146, 174, 0.08), rgba(220, 41, 107, 0.06));
+}
+
+body.dusk-mode .portfolio .portfolio-wrap::after {
+  background: linear-gradient(135deg, rgba(237, 146, 174, 0.14) 0%, rgba(237, 146, 174, 0.05) 30%, transparent 48%),
+    linear-gradient(315deg, rgba(220, 41, 107, 0.06), transparent 36%);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap:hover::before,
+body.dusk-mode .portfolio .portfolio-wrap:focus-within::before {
+  background: linear-gradient(180deg, rgba(44, 21, 36, 0.62), rgba(38, 17, 30, 0.9)),
+    linear-gradient(135deg, rgba(237, 146, 174, 0.12), rgba(220, 41, 107, 0.1));
+}
+
+body.dusk-mode .portfolio .portfolio-info h4 {
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode .portfolio .portfolio-info p {
+  background: rgba(237, 146, 174, 0.1);
+  border-color: rgba(237, 146, 174, 0.16);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .portfolio .portfolio-summary {
+  color: rgb(212, 184, 192);
+}
+
+body.dusk-mode .portfolio .portfolio-code-bar .portfolio-category {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .portfolio .portfolio-year {
+  background: rgba(237, 146, 174, 0.1);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .portfolio .portfolio-code-bg {
+  color: rgba(237, 146, 174, 0.14);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap:hover .portfolio-code-bg,
+body.dusk-mode .portfolio .portfolio-wrap:focus-within .portfolio-code-bg {
+  color: rgba(220, 41, 107, 0.2);
+}
+
+body.dusk-mode .portfolio .portfolio-stack li {
+  background: rgba(220, 41, 107, 0.08);
+  border-color: rgba(220, 41, 107, 0.18);
+  color: rgb(227, 127, 164);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap {
+  border-color: rgba(237, 146, 174, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 32px rgba(7, 4, 6, 0.38);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap::before {
+  background: linear-gradient(180deg, rgb(71, 42, 60) 0%, rgb(59, 35, 50) 100%);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap:hover,
+body.dusk-mode .portfolio .portfolio-wrap:focus-within {
+  border-color: rgba(237, 146, 174, 0.32);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 44px rgba(7, 4, 6, 0.5);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap:hover::before,
+body.dusk-mode .portfolio .portfolio-wrap:focus-within::before {
+  background: linear-gradient(180deg, rgba(71, 42, 60, 0.8) 0%, rgba(59, 35, 50, 0.92) 100%);
+}
+
+body.dusk-mode .portfolio .portfolio-code-bar {
+  background: rgba(38, 20, 32, 0.55);
+  border-bottom-color: rgba(237, 146, 174, 0.12);
+}
+
+body.dusk-mode .portfolio .portfolio-links a {
+  background: rgba(237, 146, 174, 0.1);
+  border-color: rgba(237, 146, 174, 0.16);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .portfolio .portfolio-links a:hover,
+body.dusk-mode .portfolio .portfolio-links a:focus {
+  background: rgb(237, 146, 174);
+  color: rgb(32, 19, 27);
+}
+
+body.dusk-mode .portfolio .portfolio-more-button {
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98)),
+    rgb(48, 23, 39);
+  border-color: rgba(237, 146, 174, 0.24);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.34), 0 0 0 1px rgba(237, 146, 174, 0.08);
+}
+
+body.dusk-mode .portfolio .portfolio-more-button::before {
+  background: linear-gradient(120deg, transparent 0%, rgba(237, 146, 174, 0.18) 42%, transparent 72%);
+}
+
+body.dusk-mode .portfolio .portfolio-more-button:hover,
+body.dusk-mode .portfolio .portfolio-more-button:focus {
+  background: linear-gradient(145deg, rgba(67, 36, 56, 0.94), rgba(35, 19, 29, 0.98)),
+    rgb(48, 23, 39);
+  border-color: rgba(237, 146, 174, 0.36);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 22px 46px rgba(7, 4, 6, 0.34), 0 10px 22px rgba(237, 146, 174, 0.16);
+}
+
+body.dusk-mode .portfolio .portfolio-more-button i {
+  background: rgba(237, 146, 174, 0.12);
+  color: rgb(237, 146, 174);
+  box-shadow: inset 0 0 0 1px rgba(237, 146, 174, 0.18);
+}
+
+body.dusk-mode .testimonials .testimonial-item {
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode .testimonials .testimonial-item h3 {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .testimonials .testimonial-item h4 {
+  color: rgb(220, 41, 107);
+}
+
+body.dusk-mode .contact .info {
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode .contact .info h4 {
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode .contact .info i {
+  background: rgb(81, 48, 69);
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .contact .form-style input,
+body.dusk-mode .contact .form-style textarea {
+  background: rgba(68, 40, 58, 0.84);
+  border-color: rgba(237, 146, 174, 0.2);
+  color: rgb(233, 215, 221);
+  caret-color: rgb(237, 146, 174);
+  box-shadow: 0 8px 24px rgba(7, 4, 6, 0.24);
+}
+
+body.dusk-mode .contact .form-style input::placeholder,
+body.dusk-mode .contact .form-style textarea::placeholder {
+  color: rgba(233, 215, 221, 0.58);
+}
+
+body.dusk-mode .contact .form-style input:focus,
+body.dusk-mode .contact .form-style textarea:focus {
+  background: rgb(68, 40, 58);
+  border-color: rgba(237, 146, 174, 0.52);
+  box-shadow: 0 12px 30px rgba(228, 91, 133, 0.14), 0 0 0 4px rgba(237, 146, 174, 0.08);
+}
+
+body.dusk-mode .contact .form-style input:-webkit-autofill,
+body.dusk-mode .contact .form-style input:-webkit-autofill:hover,
+body.dusk-mode .contact .form-style input:-webkit-autofill:focus,
+body.dusk-mode .contact .form-style textarea:-webkit-autofill,
+body.dusk-mode .contact .form-style textarea:-webkit-autofill:hover,
+body.dusk-mode .contact .form-style textarea:-webkit-autofill:focus {
+  -webkit-text-fill-color: rgb(233, 215, 221);
+  caret-color: rgb(237, 146, 174);
+  box-shadow: 0 0 0 1000px rgb(68, 40, 58) inset, 0 12px 30px rgba(228, 91, 133, 0.14);
+  border-color: rgba(237, 146, 174, 0.36);
+}
+
+body.dusk-mode .contact .form-style .field-shell i {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .contact .form-style .field-shell:focus-within i {
+  color: rgb(220, 41, 107);
+}
+
+body.dusk-mode .contact .form-style .send-button {
+  background: linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98)),
+    rgb(48, 23, 39);
+  border: 1px solid rgba(237, 146, 174, 0.24);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.34), 0 0 0 1px rgba(237, 146, 174, 0.08);
+}
+
+body.dusk-mode .contact .form-style .send-button i {
+  color: rgb(237, 146, 174);
+}
+
+body.dusk-mode .contact .form-style .send-button:hover,
+body.dusk-mode .contact .form-style .send-button:focus {
+  background: linear-gradient(145deg, rgba(67, 36, 56, 0.94), rgba(35, 19, 29, 0.98)),
+    rgb(48, 23, 39);
+  color: rgb(251, 234, 239);
+  box-shadow: 0 22px 46px rgba(7, 4, 6, 0.34), 0 10px 22px rgba(237, 146, 174, 0.22);
+}
+
+body.dusk-mode #footer {
+  background: rgb(51, 30, 43);
+  color: rgb(233, 215, 221);
+}
+
+body.dusk-mode #footer h3 {
+  color: rgb(255, 255, 255);
+}
+
+body.dusk-mode #footer p {
+  color: rgb(207, 167, 180);
+}
+
+body.dusk-mode #footer .social-links a {
+  background: rgb(68, 40, 58);
+  border-color: rgba(237, 146, 174, 0.35);
+  color: rgb(237, 146, 174);
+  box-shadow: 0 8px 22px rgba(7, 4, 6, 0.35);
+}
+
+body.dusk-mode #footer .social-links a:hover,
+body.dusk-mode #footer .social-links a:focus {
+  background: linear-gradient(145deg, rgb(222, 52, 98), rgb(219, 36, 86));
+  color: rgb(255, 255, 255);
+  box-shadow: 0 12px 24px rgba(228, 91, 133, 0.22);
+}
+
+body.dusk-mode #footer .social-links a:focus {
+  outline-color: rgba(237, 146, 174, 0.3);
+}
+
+body.dusk-mode .mobile-nav-toggle {
+  background: linear-gradient(145deg, rgba(237, 146, 174, 0.1), transparent 46%),
+    linear-gradient(145deg, rgba(63, 33, 52, 0.96), rgba(38, 17, 30, 0.98)),
+    rgb(48, 23, 39);
+  color: rgb(237, 146, 174);
+  box-shadow: 0 18px 42px rgba(7, 4, 6, 0.34), inset 0 1px 0 rgba(237, 146, 174, 0.12);
+}
+
+body.dusk-mode .mobile-nav-toggle:hover {
+  background: linear-gradient(145deg, rgba(237, 146, 174, 0.14), transparent 46%),
+    linear-gradient(145deg, rgba(67, 36, 56, 0.94), rgba(35, 19, 29, 0.98)),
+    rgb(48, 23, 39);
+  color: rgb(255, 255, 255);
+  box-shadow: 0 22px 46px rgba(7, 4, 6, 0.34), 0 10px 22px rgba(237, 146, 174, 0.16);
+}
+
+body.dusk-mode .mobile-nav-toggle .nav-line {
+  color: rgb(237, 146, 174);
+  background: rgb(237, 146, 174);
+}
+
+body.dusk-mode .mobile-nav-toggle::before {
+  background: linear-gradient(145deg, rgba(237, 146, 174, 0.1), rgba(237, 146, 174, 0.03));
+}
+
+body.dusk-mode main > section {
+  background: linear-gradient(180deg, rgba(51, 30, 43, 0.62) 0%, rgba(53, 31, 45, 0.62) 100%);
+}
+
+body.dusk-mode main > section.section-bg {
+  background: linear-gradient(180deg, rgba(51, 30, 44, 0.68) 0%, rgba(45, 26, 38, 0.68) 100%);
+}
+/* ===== END DUSK THEME (generated) ===== */
+
+
+
+
+
+/*--------------------------------------------------------------
+# Dusk theme: hand-tuned hero and sky (after the generated block, so these win)
+--------------------------------------------------------------*/
+/* A lighter, plum-tinted veil than night, so the sunset sky and the mountain show through */
+body.dusk-mode #hero::before {
+  background: linear-gradient(90deg, rgba(40, 20, 40, 0.9) 0%, rgba(56, 27, 52, 0.76) 48%, rgba(88, 38, 72, 0.4) 100%);
+}
+
+/* Early evening: only the brightest stars are out */
+body.dusk-mode #hero .hero-sky.is-on {
+  opacity: 0.5;
+}
+
+body.dusk-mode .page-sky.is-on {
+  opacity: 0.35;
+}
+
+/* Dusk polish: elements that dark mode never restyled (they used the light theme's blues) */
+body.dusk-mode #hero .hero-rays {
+  background-image:
+    linear-gradient(118deg, transparent 0 18%, rgba(255, 170, 200, 0.08) 18.2%, transparent 18.6% 100%),
+    linear-gradient(28deg, transparent 0 56%, rgba(255, 150, 120, 0.08) 56.2%, transparent 56.6% 100%);
+}
+
+body.dusk-mode #hero .hero-signal {
+  background: #ffb08a;
+  box-shadow: 0 0 10px rgba(255, 150, 110, 0.8), 0 0 24px rgba(255, 150, 110, 0.28);
+}
+
+body.dusk-mode #hero .signal-two {
+  background: #ff8fb8;
+  box-shadow: 0 0 10px rgba(255, 120, 170, 0.75), 0 0 24px rgba(255, 120, 170, 0.26);
+}
+
+body.dusk-mode #hero .terminal-launch-glyph {
+  color: #ffb38a;
+}
+
+body.dusk-mode #hero .hero-button.terminal-launch:hover,
+body.dusk-mode #hero .hero-button.terminal-launch:focus-visible {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 34px rgba(20, 6, 18, 0.4), 0 0 0 4px rgba(255, 140, 170, 0.2);
+}
+
+body.dusk-mode .skills .progress-bar-wrap {
+  box-shadow: inset 0 0 0 1px rgba(255, 150, 185, 0.1);
+}
+
+body.dusk-mode .contact .info p,
+body.dusk-mode .contact .form-style .char-count-wrap,
+body.dusk-mode .contact .form-style .char-count-wrap .text-muted {
+  color: #c9a3b6 !important; /* Bootstrap's .text-muted uses !important */
+}
+
+body.dusk-mode .testimonials .testimonial-item .quote-icon-left,
+body.dusk-mode .testimonials .testimonial-item .quote-icon-right {
+  color: #ff9fbf;
+}
+
+body.dusk-mode .testimonials .swiper-pagination .swiper-pagination-bullet {
+  background-color: rgba(255, 160, 190, 0.12);
+  border-color: rgba(255, 160, 190, 0.7);
+}
+
+body.dusk-mode .testimonials .swiper-pagination .swiper-pagination-bullet-active {
+  background-color: #ff8fb8;
+}
+
+body.dusk-mode #hero .hero-button.terminal-launch {
+  color: #fff2f6;
+}
+
+body.dusk-mode #hero .tech-chip::before {
+  background: #ffc59e;
+  box-shadow: 0 0 10px rgba(255, 170, 120, 0.55);
+}
+
+/* Dusk: career journey drawing effects (the spark on the line's tip and each milestone's ripple) */
+body.dusk-mode .about .career-track::before {
+  background: #ffb38a;
+  box-shadow: 0 0 0 4px rgba(255, 150, 120, 0.22), 0 0 16px 4px rgba(255, 120, 160, 0.55);
+}
+
+body.dusk-mode .about .career-stop.is-entering .career-dot::after {
+  border-color: #ff8fb8;
+}
+
+/* Dusk: hover / focus states that only had the light theme's blue */
+body.dusk-mode .about .career-node:focus-visible .career-dot {
+  outline-color: rgba(255, 160, 190, 0.7);
+}
+
+body.dusk-mode .portfolio .portfolio-wrap .portfolio-links a:hover,
+body.dusk-mode .portfolio .portfolio-wrap .portfolio-links a:focus,
+body.dusk-mode .contact .info .email i:hover,
+body.dusk-mode .contact .info .address i:hover,
+body.dusk-mode .contact .info .linkedin-icon i:hover {
+  background: #e0507f;
+  color: #ffffff;
 }

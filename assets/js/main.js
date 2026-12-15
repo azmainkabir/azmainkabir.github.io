@@ -158,10 +158,50 @@
     });
   }
 
-  // Decorative animations (aurora, glowing dots) stay paused until loading is done, so the spinner stays smooth
-  const markPageLoaded = () => document.body.classList.add('is-loaded');
+  // Decorative animations (aurora, glowing dots) stay paused until loading is done, so the spinner stays smooth.
+  // theme-ready (one frame later) lets the sun glide between themes; the saved theme never animates in.
+  const markPageLoaded = () => {
+    document.body.classList.add('is-loaded');
+    requestAnimationFrame(() => document.body.classList.add('theme-ready'));
+  };
   if (document.readyState === 'complete') markPageLoaded();
   else window.addEventListener('load', markPageLoaded, { once: true });
+
+  // Theme switch (light / dusk / dark): sweep the old sky away through a sunset or dawn glow over the hero.
+  // Only for a choice made on the switch (not the saved theme applied on load), only while the hero is visible.
+  const themeHero = select('#hero');
+  const themeSwitch = select('#theme-switch');
+  if (themeHero && themeSwitch && 'MutationObserver' in window) {
+    const themeMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const currentTheme = () => {
+      const classes = document.body.classList;
+      if (classes.contains('dusk-mode')) return 'dusk';
+      return classes.contains('dark-mode') ? 'dark' : 'light';
+    };
+    let themeArmed = false;
+    let themeWas = currentTheme();
+    let themeTimer = null;
+    // Capture phase on the switch: runs before the option's own click handler changes the theme
+    themeSwitch.addEventListener('click', () => { themeArmed = true; }, true);
+    themeSwitch.addEventListener('keydown', () => { themeArmed = true; }, true);
+    // Runs as a microtask right after the classes change, before the next paint, so there is no flash
+    new MutationObserver(() => {
+      const theme = currentTheme();
+      if (theme === themeWas) return;
+      const from = themeWas;
+      themeWas = theme;
+      if (!themeArmed) return;
+      themeArmed = false;
+      if (themeMotion.matches || themeHero.classList.contains('is-offscreen')) return;
+      themeHero.classList.remove('theme-shift');
+      void themeHero.offsetWidth; // restart the sweep if the theme changes again mid-way
+      themeHero.dataset.themeFrom = from;
+      themeHero.dataset.themeTo = theme;
+      themeHero.classList.add('theme-shift');
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), 1150);
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
 
   // Pause the hero's CSS animations (aurora, rays, moving dots) while the hero is scrolled out of view
   const heroForPause = select('#hero');
@@ -2170,6 +2210,7 @@
     const TAU = Math.PI * 2;
     const skyReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const skyIsDark = () => document.body.classList.contains('dark-mode');
+    const skyIsDusk = () => document.body.classList.contains('dusk-mode'); // early evening: faint stars, no meteors
     const rand = (min, max) => min + (Math.random() * (max - min));
     const smoothstep = (edge0, edge1, value) => {
       const t = Math.min(Math.max((value - edge0) / (edge1 - edge0), 0), 1);
@@ -2416,7 +2457,7 @@
 
     const drawHeroSky = (now, force) => {
       const still = skyReduceMotion.matches;
-      const meteorsActive = !still && heroShower.isActive(now);
+      const meteorsActive = !still && !skyIsDusk() && heroShower.isActive(now);
       if (!force && !meteorsActive && now - heroLastDraw < 40) return; // ~25fps while only stars move
       heroLastDraw = now;
 
@@ -2426,7 +2467,7 @@
 
       heroCtx.globalCompositeOperation = 'lighter';
       drawStars(heroCtx, heroStars, Math.min(heroStars.length, Math.round((heroWidth * heroSpan) / 3800)), heroWidth, heroSpan, time, still, 1);
-      if (!still) heroShower.draw(heroCtx, now, heroWidth, heroSpan);
+      if (!still && !skyIsDusk()) heroShower.draw(heroCtx, now, heroWidth, heroSpan);
       heroCtx.globalCompositeOperation = 'source-over';
       // The mountain mask and the Milky Way are applied by CSS (see buildSkyMask / buildMilkyWay)
     };
@@ -2462,7 +2503,7 @@
 
     const drawPageSky = (now, force) => {
       const still = skyReduceMotion.matches;
-      const meteorsActive = !still && pageShower.isActive(now);
+      const meteorsActive = !still && !skyIsDusk() && pageShower.isActive(now);
       if (!force && !meteorsActive && now - pageLastDraw < 50) return; // ~20fps while only stars move
       pageLastDraw = now;
       pageCtx.clearRect(0, 0, pageWidth, pageHeight);
@@ -2470,7 +2511,7 @@
       const time = still ? 0 : now / 1000;
       pageCtx.globalCompositeOperation = 'lighter';
       drawStars(pageCtx, pageStars, Math.min(pageStars.length, Math.round((pageWidth * pageHeight) / 6500)), pageWidth, pageHeight, time, still, 0.75);
-      if (!still) pageShower.draw(pageCtx, now, pageWidth, pageHeight);
+      if (!still && !skyIsDusk()) pageShower.draw(pageCtx, now, pageWidth, pageHeight);
       pageCtx.globalCompositeOperation = 'source-over';
     };
 
