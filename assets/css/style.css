@@ -686,13 +686,17 @@ h6 {
   margin-top: 22px;
 }
 
+/* Dot + text are centred as one group with equal padding on both sides;
+   line-height 1 puts Poppins capitals exactly in the vertical middle */
 #hero .tech-chip {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 7px;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
+  line-height: 1;
   border: 1px solid rgba(5, 99, 187, 0.16);
   border-radius: 999px;
   background:
@@ -709,6 +713,7 @@ h6 {
 
 #hero .tech-chip::before {
   content: "";
+  flex: 0 0 auto;
   width: 5px;
   height: 5px;
   border-radius: 50%;
