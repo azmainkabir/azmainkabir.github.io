@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark-mode">
+<html lang="en" class="dark-mode dusk-mode">
 
 <head>
   <meta charset="utf-8">
@@ -32,12 +32,13 @@
 
 </head>
 
-<body class="dark-mode">
+<body class="dark-mode dusk-mode">
   <!-- Apply the saved theme before anything paints (no flash of the wrong theme) -->
   <script>
     (() => {
       let theme = localStorage.getItem("theme");
-      if (!["light", "dusk", "dark"].includes(theme)) theme = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      // No choice saved: dusk. (Older visits only stored dark on/off: they keep what they had.)
+      if (!["light", "dusk", "dark"].includes(theme)) theme = ({ disabled: "light", enabled: "dark" })[localStorage.getItem("dark-mode")] || "dusk";
       [document.documentElement, document.body].forEach((el) => {
         el.classList.toggle("dark-mode", theme !== "light");
         el.classList.toggle("dusk-mode", theme === "dusk");
@@ -54,11 +55,11 @@
     </span>
   </button>
   <!-- Theme switch: light / dusk / dark -->
-  <div id="theme-switch" class="theme-switch" role="radiogroup" aria-label="Colour theme" aria-expanded="false" data-theme="dark">
+  <div id="theme-switch" class="theme-switch" role="radiogroup" aria-label="Colour theme" aria-expanded="false" data-theme="dusk">
     <span class="theme-switch-thumb" aria-hidden="true"></span>
     <button type="button" class="theme-option" role="radio" data-theme-value="light" aria-checked="false" aria-label="Light theme" title="Light" tabindex="-1"><i class="bi bi-sun" aria-hidden="true"></i></button>
-    <button type="button" class="theme-option" role="radio" data-theme-value="dusk" aria-checked="false" aria-label="Dusk theme" title="Dusk" tabindex="-1"><i class="bi bi-sunset" aria-hidden="true"></i></button>
-    <button type="button" class="theme-option" role="radio" data-theme-value="dark" aria-checked="true" aria-label="Dark theme" title="Dark" tabindex="0"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+    <button type="button" class="theme-option" role="radio" data-theme-value="dusk" aria-checked="true" aria-label="Dusk theme" title="Dusk" tabindex="0"><i class="bi bi-sunset" aria-hidden="true"></i></button>
+    <button type="button" class="theme-option" role="radio" data-theme-value="dark" aria-checked="false" aria-label="Dark theme" title="Dark" tabindex="-1"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
   </div>
   <!-- ======= Header ======= -->
   <header id="header" class="d-flex flex-column justify-content-center">
@@ -1569,9 +1570,9 @@
         localStorage.setItem("dark-mode", theme === "light" ? "disabled" : "enabled"); // older key, kept in sync
       }
 
-      // Saved choice (older visits only stored dark on/off); dark by default
+      // Saved choice (older visits only stored dark on/off); dusk by default
       let saved = localStorage.getItem("theme");
-      if (!THEMES.includes(saved)) saved = localStorage.getItem("dark-mode") === "disabled" ? "light" : "dark";
+      if (!THEMES.includes(saved)) saved = ({ disabled: "light", enabled: "dark" })[localStorage.getItem("dark-mode")] || "dusk";
       applyTheme(saved);
 
       // Collapsed, the switch shows only the current theme.
