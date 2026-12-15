@@ -200,7 +200,8 @@
       themeHero.dataset.themeTo = theme;
       themeHero.classList.add('theme-shift');
       clearTimeout(themeTimer);
-      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), 1500); // the sun's glide (1.3s) stays behind the ridge till it ends
+      // the sun's glide (1.3s, or 0.5s in the welcome tour's quick mode) stays behind the ridge till it ends
+      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), document.body.classList.contains('theme-quick') ? 650 : 1500);
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 

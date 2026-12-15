@@ -5936,6 +5936,32 @@ body.theme-ready #hero .hero-sun-body {
   transition: transform 1.3s cubic-bezier(0.45, 0.05, 0.35, 1);
 }
 
+/* Quick mode, only during the welcome tour (body.theme-quick): the same changes, about 2.5x faster */
+body.theme-ready.theme-quick #hero .hero-sun {
+  transition: opacity 0.15s ease, visibility 0s;
+}
+
+body.theme-ready.theme-quick.dark-mode:not(.dusk-mode) #hero .hero-sun {
+  transition: opacity 0.18s ease 0.36s, visibility 0s 0.54s;
+}
+
+body.theme-ready.theme-quick #hero .hero-sun::before,
+body.theme-ready.theme-quick #hero .hero-sun::after,
+body.theme-ready.theme-quick #hero .hero-sun-body::before,
+body.theme-ready.theme-quick #hero .hero-sun-body::after,
+body.theme-ready.theme-quick #hero .hero-sun-rays {
+  transition: opacity 0.42s ease;
+}
+
+body.theme-ready.theme-quick #hero .hero-sun-body {
+  transition: transform 0.5s cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+
+body.theme-quick #hero.theme-shift .hero-dusk::before,
+body.theme-quick #hero.theme-shift .hero-dusk::after {
+  animation-duration: 0.45s;
+}
+
 @media (max-width: 992px) {
   #hero .hero-sun::before {
     background: linear-gradient(205deg, rgba(255, 236, 196, 0.2) 0%, rgba(255, 255, 255, 0) 50%);

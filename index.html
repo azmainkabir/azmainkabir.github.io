@@ -1643,13 +1643,14 @@
       });
 
       /*
-       * Welcome tour: right after loading, the switch opens and the page steps through the other two
-       * themes (forward through the day: light -> dusk -> dark -> light) and back to the saved one,
-       * so visitors see that the sky changes. Nothing is saved. Any click, tap, key or scroll ends it
-       * at once and restores the saved theme. Skipped for reduced motion and when the page opens
-       * away from the top (a #section link or a restored scroll position).
+       * Welcome tour: the page appears in the next theme of the day (switched while the loading screen
+       * still covers it, so nothing animates and the saved theme isn't shown twice), steps on to the
+       * other one, and arrives at the saved theme last (light -> dusk -> dark -> light). The switch is
+       * open meanwhile, so visitors see that the sky changes. Nothing is saved. Any click, tap, key or
+       * scroll ends it at once and restores the saved theme. Skipped for reduced motion and when the
+       * page opens away from the top (a #section link or a restored scroll position).
        */
-      const TOUR_STEP = 700; // ms per theme: quick, the sun keeps gliding from one theme into the next
+      const TOUR_STEP = 480; // ms per theme; during the tour the sky changes in quick mode (body.theme-quick), so each step still lands
       function runThemeTour() {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         if (document.visibilityState !== "visible") return;
@@ -1672,15 +1673,22 @@
           if (themeSwitch.dataset.theme !== home) applyTheme(home); // still a tour step: animated, not saved
           // Let main.js see the last change as part of the tour, then end it
           setTimeout(() => themeSwitch.classList.remove("is-touring"), 0);
+          setTimeout(() => body.classList.remove("theme-quick"), 600); // after the last quick glide has finished
           const onSwitch = event && event.target instanceof Node && themeSwitch.contains(event.target);
           if (!onSwitch && !themeSwitch.matches(":hover")) closeSwitch();
         };
 
-        events.forEach((name) => window.addEventListener(name, finish, { capture: true, passive: true }));
-        themeSwitch.classList.add("is-touring");
-        openSwitch();
+        // First stop: applied now, in the same moment the loading screen goes, so the page simply appears in it
+        applyTheme(steps[0]);
+        body.classList.add("theme-quick");
+        requestAnimationFrame(() => {
+          if (done) return;
+          events.forEach((name) => window.addEventListener(name, finish, { capture: true, passive: true }));
+          themeSwitch.classList.add("is-touring"); // from here on, main.js plays the sky sweep for each step
+          openSwitch();
+        });
 
-        let index = 0;
+        let index = 1;
         const next = () => {
           if (done) return;
           if (index >= steps.length) {
@@ -1689,14 +1697,14 @@
           }
           applyTheme(steps[index]);
           index += 1;
-          timer = setTimeout(next, index >= steps.length ? 500 : TOUR_STEP);
+          timer = setTimeout(next, index >= steps.length ? 380 : TOUR_STEP);
         };
-        timer = setTimeout(next, 260); // let the switch open first
+        timer = setTimeout(next, TOUR_STEP + 160); // a little longer on the first stop: the page has only just appeared
       }
 
-      const startTour = () => setTimeout(runThemeTour, 400); // after the loader is gone and the page has settled
-      if (document.readyState === "complete") startTour();
-      else window.addEventListener("load", startTour, { once: true });
+      // On load, together with the loading screen going away (main.js removes it in the same event)
+      if (document.readyState === "complete") runThemeTour();
+      else window.addEventListener("load", runThemeTour, { once: true });
     })();
   </script>
 
