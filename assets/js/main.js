@@ -2210,8 +2210,11 @@
      * like a touchpad pointer: moved slowly it follows closely (a small move is a small change, easy to
      * control), pulled quickly each pixel opens more, so a short quick pull still goes a long way on a long
      * resume. Let go while pulling quickly and it carries on to fully open (or closed), with the usual
-     * animation, so there is never a need to drag the whole length. Held at the edge of the screen it keeps
-     * going, easing in. The point of the cut stays in a steady place on screen (it starts where it was
+     * animation, so there is never a need to drag the whole length.
+     * Pull and hold: once pulled a short way past where the pull began, holding still keeps it going that way,
+     * faster the further it is pulled (like a joystick). Moving back the other way stops it at once; pulled
+     * on past a short way the other way, it keeps going that way instead. Held at the edge of the screen it
+     * goes at full speed. The point of the cut stays in a steady place on screen (it starts where it was
      * grabbed and eases to the middle), the page scrolling under it.
      * Pointer moves only record where the pointer is; the work happens once per frame, and what is drawn
      * eases toward where the pointer says, so uneven input (touchpads send moves in bursts) still looks smooth.
@@ -2221,9 +2224,12 @@
     const RESUME_GAIN_FAST = 7;          // ... and moving quickly
     const RESUME_GAIN_SPEED = 1200;      // pointer px per second at which a pull counts as quick
     const RESUME_MIN_PULL = 150;         // a short resume still needs at least this long a pull to open fully
-    const RESUME_EDGE_SPEED = 1500;      // resume px per second while held at an edge (once eased in) ...
-    const RESUME_EDGE_TIME = 2.5;        // ... or faster on a long resume, so the whole of it takes no longer than this
-    const RESUME_EDGE_RAMP = 0.45;       // seconds for that to build up from nothing, so the edge never lurches
+    const RESUME_HOLD_SPEED = 1400;      // resume px per second at full hold (pulled far, or at an edge) ...
+    const RESUME_HOLD_TIME = 1.8;        // ... or faster on a long resume, so the whole of it takes no longer than this
+    const RESUME_HOLD_RAMP = 0.25;       // seconds for that to build up once a hold begins, so it never lurches
+    const RESUME_HOLD_START = () => Math.min(Math.max(window.innerHeight * 0.04, 22), 36); // pull this far to start
+    const RESUME_HOLD_RANGE = () => Math.min(Math.max(window.innerHeight * 0.14, 70), 130); // ... and this much more for full speed
+    const RESUME_TURN = 6;               // px the pointer must come back before it counts as turned around
     const RESUME_FLING = 650;            // pointer px per second at release that carries on to open / closed
     const RESUME_SMOOTH = 0.045;         // seconds for what is drawn to catch up with the pointer (most of the way)
     const RESUME_SNAP_PX = 40;           // let go this close (in px of resume) to open or closed and it finishes the job
@@ -2237,7 +2243,9 @@
     let resumeLastMoveTime = 0;
     let resumeDragFrame = null;
     let resumeDragTime = 0;
-    let resumeEdgeHeld = 0;              // seconds held at an edge so far
+    let resumeEdgeHeld = 0;              // seconds the hold has been going so far
+    let resumeTurnY = 0;                 // where the current pull began (grabbed, or where the pointer turned around)
+    let resumeExtremeY = 0;              // furthest the pointer has gone in the current pull
 
     const zipPointY = () => resumeZip.getBoundingClientRect().top;
 
@@ -2256,7 +2264,17 @@
       const y = resumePointerY;
       const dy = y - resumeLastY;
       resumeLastY = y;
-      if (Math.abs(dy) >= 0.5) resumeDirection = Math.sign(dy);
+      // which way the current pull goes, and where it began: turning around (by more than a jitter) starts a new one
+      if (resumeDirection === 0) {
+        if (Math.abs(y - resumeTurnY) >= 1) { resumeDirection = Math.sign(y - resumeTurnY); resumeExtremeY = y; }
+      } else if ((y - resumeExtremeY) * resumeDirection > 0) {
+        resumeExtremeY = y;
+      } else if ((resumeExtremeY - y) * resumeDirection >= RESUME_TURN) {
+        resumeTurnY = resumeExtremeY;
+        resumeDirection = -resumeDirection;
+        resumeExtremeY = y;
+        resumeEdgeHeld = 0;
+      }
 
       // quick pulls open more per pixel than slow ones (eased, so the change between the two is gradual)
       const quick = Math.min(Math.abs(resumeVelocity) / RESUME_GAIN_SPEED, 1);
@@ -2264,14 +2282,19 @@
       const perPixel = Math.min(gain, Math.max(hiddenTotal / RESUME_MIN_PULL, 0.5)) / hiddenTotal;
       let target = resumeTargetProgress + (dy * perPixel);
 
-      // Held at the edge it was pulled toward: keep going, so the end can always be reached
-      const atBottom = y >= window.innerHeight - zone && resumeDirection > 0 && y > resumeGrabY;
-      const atTop = y <= zone && resumeDirection < 0 && y < resumeGrabY;
-      resumeEdgeHeld = (atBottom || atTop) ? resumeEdgeHeld + dt : 0;
-      const edgeSpeed = Math.max(RESUME_EDGE_SPEED, hiddenTotal / RESUME_EDGE_TIME);
-      const edgeStep = (edgeSpeed * Math.min(resumeEdgeHeld / RESUME_EDGE_RAMP, 1) * dt) / hiddenTotal;
-      if (atBottom) target += edgeStep;
-      if (atTop) target -= edgeStep;
+      // Pull and hold: past a short pull it keeps going that way, faster the further pulled (full at an edge)
+      const pulled = (y - resumeTurnY) * resumeDirection;
+      const reach = Math.min(Math.max((pulled - RESUME_HOLD_START()) / RESUME_HOLD_RANGE(), 0), 1);
+      const atEdge = resumeDirection > 0 ? y >= window.innerHeight - zone : y <= zone;
+      // past the start it goes at once at a quarter of full speed, so it is plain that it has caught
+      const past = pulled > RESUME_HOLD_START();
+      let hold = resumeDirection === 0 ? 0 : (atEdge && pulled > 0 ? 1 : (past ? 0.25 + (0.75 * reach * (2 - reach)) : 0));
+      const holdEnd = resumeDirection > 0 ? 1 : 0;
+      if (hold > 0 && resumeTargetProgress !== holdEnd) resumeEdgeHeld += Math.max(dt, 0.001);
+      else resumeEdgeHeld = 0;
+      const holdSpeed = Math.max(RESUME_HOLD_SPEED, hiddenTotal / RESUME_HOLD_TIME);
+      hold *= Math.min(resumeEdgeHeld / RESUME_HOLD_RAMP, 1);
+      target += (resumeDirection * holdSpeed * hold * dt) / hiddenTotal;
       resumeTargetProgress = clampResumeProgress(target);
 
       // What is drawn eases toward the target: smooth however bursty the input
@@ -2290,8 +2313,8 @@
       if (Math.abs(scrollTarget - window.scrollY) >= 0.5) window.scrollTo(0, scrollTarget);
 
       const catchingUp = resumeProgress !== resumeTargetProgress;
-      const edgeGoing = (atBottom && resumeTargetProgress < 1) || (atTop && resumeTargetProgress > 0);
-      if (!final && (catchingUp || edgeGoing)) scheduleResumeDrag();
+      const holding = resumeEdgeHeld > 0;
+      if (!final && (catchingUp || holding)) scheduleResumeDrag();
     }
 
     const scheduleResumeDrag = () => {
@@ -2311,6 +2334,8 @@
       resumeLastY = event.clientY;
       resumeDirection = 0;
       resumeEdgeHeld = 0;
+      resumeTurnY = event.clientY;
+      resumeExtremeY = event.clientY;
       resumeVelocity = 0;
       resumeLastMoveTime = event.timeStamp;
       resumeStartProgress = resumeProgress;
