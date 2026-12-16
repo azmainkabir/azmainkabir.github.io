@@ -2420,12 +2420,45 @@ main > section:nth-of-type(even)::after {
   position: absolute;
   left: 0;
   overflow: visible;
+}
+
+/* Its shadow: soft offset shapes under the tape and the chain, drawn with them, rather than a blur filter
+   over the whole zipper, which would be redrawn on every frame of a drag (slow, Safari especially).
+   Only the small slider keeps a real blurred shadow. */
+.resume .resume-zip .zip-shadow {
+  fill: none;
+  stroke: var(--zip-shadow);
+  opacity: 0.55;
+}
+
+.resume .resume-zip .zip-shadow-fill {
+  fill: var(--zip-shadow);
+  opacity: 0.4;
+}
+
+.resume .resume-zip .zip-slider-at {
   filter: drop-shadow(0 3px 3px var(--zip-shadow));
 }
 
 .resume .resume-content.resume-dragging + .resume-zip {
   transform: translate3d(0, calc(-1 * var(--zip-shift, 0px)), 0);
   will-change: transform;
+}
+
+/* the button below rides along with the zipper while the resume is laid out at full length (drag, animation) */
+.resume .resume-content.resume-dragging ~ .resume-action-wrap {
+  transform: translate3d(0, calc(-1 * var(--zip-shift, 0px)), 0);
+  will-change: transform;
+}
+
+/* while the slider is held the chain runs on down past it: the button steps aside until it is let go */
+.resume .resume-action-wrap {
+  transition: opacity 0.2s ease;
+}
+
+body.resume-zipper-dragging .resume .resume-action-wrap {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /*
