@@ -1080,10 +1080,20 @@
         </div>
 
         <div class="portfolio-more-wrap" data-aos="fade-up" data-aos-delay="100">
-          <button id="portfolio-more" class="portfolio-more-button" type="button" aria-expanded="false">
-            <span class="portfolio-more-text">See more work</span>
-            <i class="bi bi-chevron-down"></i>
-          </button>
+          <div class="portfolio-progress" hidden>
+            <span class="portfolio-progress-track" aria-hidden="true"><span class="portfolio-progress-fill"></span></span>
+            <span class="portfolio-progress-text" aria-live="polite"></span>
+          </div>
+          <div class="portfolio-more-actions">
+            <button id="portfolio-more" class="portfolio-more-button" type="button" aria-expanded="false">
+              <span class="portfolio-more-text">See more work</span>
+              <i class="bi bi-chevron-down"></i>
+            </button>
+            <button id="portfolio-less" class="portfolio-less-button" type="button" hidden>
+              <i class="bi bi-chevron-up" aria-hidden="true"></i>
+              <span class="portfolio-less-text">Show fewer</span>
+            </button>
+          </div>
         </div>
 
       </div>
@@ -1319,7 +1329,7 @@
           </div>
 
           <!-- Client reviews: a deck of cards, word for word as written -->
-          <div class="review-deck" data-aos="fade-up" data-aos-delay="200" role="region" aria-roledescription="carousel" aria-label="Client reviews" tabindex="0">
+          <div class="review-deck" data-aos="fade-up" data-aos-delay="200" data-throw="right" role="region" aria-roledescription="carousel" aria-label="Client reviews" tabindex="0">
             <div class="review-stack" aria-live="polite">
 
               <article class="testimonial-item review-card" style="--hue: 205" aria-roledescription="slide">
@@ -1415,15 +1425,15 @@
 
                 <div class="postcard-field">
                   <label for="name">From</label>
-                  <input type="text" name="Name" id="name" autocomplete="name" placeholder="Your name" required>
+                  <input type="text" name="Name" id="name" autocomplete="name" placeholder="Your name" maxlength="80" required>
                 </div>
                 <div class="postcard-field">
                   <label for="email">Email</label>
-                  <input type="email" name="Email" id="email" autocomplete="email" placeholder="you@example.com" required>
+                  <input type="email" name="Email" id="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
                 </div>
                 <div class="postcard-field">
                   <label for="subject">Subject</label>
-                  <input type="text" name="_subject" id="subject" placeholder="What's it about?" required>
+                  <input type="text" name="_subject" id="subject" placeholder="What's it about?" maxlength="120" required>
                 </div>
               </div>
 
@@ -1487,12 +1497,24 @@
             // Sent in the background (FormSubmit's AJAX endpoint), so the visitor never leaves the page
             const ajaxEndpoint = `https://formsubmit.co/ajax/${formSubmitEndpoint}`;
 
+            // The message box grows with what is written (whole lines at a time), up to about half the
+            // screen, then scrolls; it never shrinks below its usual size
+            const fitMessage = () => {
+              textarea.style.height = "auto";
+              const lineHeight = 32;
+              const most = Math.max(Math.floor((window.innerHeight * 0.55) / lineHeight) * lineHeight, 256);
+              const wanted = Math.ceil(textarea.scrollHeight / lineHeight) * lineHeight;
+              textarea.style.height = `${Math.min(wanted, most)}px`;
+            };
+            window.addEventListener("resize", fitMessage);
+
             // Character count, with a short warning when the limit is hit
             const updateCount = () => {
               const length = textarea.value.length;
               charCount.textContent = `${length} / ${maxLength}`;
               charCount.classList.toggle("is-full", length >= maxLength);
               charCount.classList.remove("is-warning");
+              fitMessage();
             };
             const showWarning = (message) => {
               charCount.textContent = message;
@@ -1507,13 +1529,33 @@
                 showWarning(`Limit reached: ${maxLength} characters max.`);
               }
             });
+            // Pasting more than fits: keep as much as fits, and say so
             textarea.addEventListener("paste", (e) => {
-              const pasteText = e.clipboardData.getData("text");
+              const pasteText = e.clipboardData ? e.clipboardData.getData("text") : "";
               const selected = textarea.selectionEnd - textarea.selectionStart;
-              if (textarea.value.length - selected + pasteText.length > maxLength) {
+              const room = maxLength - (textarea.value.length - selected);
+              if (pasteText.length > room) {
                 e.preventDefault();
-                showWarning(`Too long: ${maxLength} characters max.`);
+                textarea.setRangeText(pasteText.slice(0, Math.max(room, 0)), textarea.selectionStart, textarea.selectionEnd, "end");
+                textarea.dispatchEvent(new Event("input", { bubbles: true }));
+                showWarning(`Pasted what fits: ${maxLength} characters max.`);
               }
+            });
+
+            // The one-line fields have limits too: a short note under the card when one is reached
+            let fieldNoteTimeout = null;
+            [["#name", "Names"], ["#email", "Email addresses"], ["#subject", "Subjects"]].forEach(([selector, what]) => {
+              const input = form.querySelector(selector);
+              const limit = Number(input.getAttribute("maxlength")) || 0;
+              if (!limit) return;
+              input.addEventListener("input", () => {
+                if (input.value.length < limit || status.classList.contains("is-error") || sending) return;
+                status.textContent = `${what} can be up to ${limit} characters.`;
+                clearTimeout(fieldNoteTimeout);
+                fieldNoteTimeout = setTimeout(() => {
+                  if (!status.classList.contains("is-error") && !sending) status.textContent = "";
+                }, 4000);
+              });
             });
             textarea.addEventListener("input", () => { clearTimeout(warningTimeout); updateCount(); });
             updateCount();

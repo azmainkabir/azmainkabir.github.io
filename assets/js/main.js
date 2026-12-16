@@ -403,10 +403,8 @@
       const allFilter = select('#portfolio-flters li[data-filter="*"]');
       if (allFilter && !allFilter.classList.contains('filter-active')) allFilter.click();
 
-      const moreButton = select('#portfolio-more');
-      if (moreButton && moreButton.getAttribute('aria-expanded') !== 'true' && !moreButton.classList.contains('d-none')) {
-        moreButton.click();
-      }
+      const container = select('#portfolio .portfolio-container');
+      if (container) container.dispatchEvent(new CustomEvent('portfolio:show-all'));
     }
 
     const getTestimonialsLines = () => {
@@ -2554,21 +2552,54 @@
   /**
    * Porfolio isotope and filter
    */
+  /*
+   * Projects come in batches: a few to start, then a batch more per press of the button, so even a long
+   * category grows a step at a time. Each filter shows how many projects it has. Once well into a long list,
+   * a floating "Show fewer" pill collapses it and goes back to the top of the section.
+   * Projects are shown newest first (by the latest year on each card), keeping the page's order for ties.
+   */
   window.addEventListener('load', () => {
     let portfolioContainer = select('.portfolio-container');
     if (portfolioContainer) {
+      const portfolioYear = (item) => {
+        const years = ((item.querySelector('.portfolio-year') || {}).textContent || '').match(/\b(19|20)\d{2}\b/g);
+        return years ? Math.max(...years.map(Number)) : 0;
+      }
+
       let portfolioIsotope = new Isotope(portfolioContainer, {
         itemSelector: '.portfolio-item',
-        layoutMode: 'fitRows'
+        layoutMode: 'fitRows',
+        getSortData: { year: portfolioYear },
+        sortBy: ['year', 'original-order'],
+        sortAscending: { year: false, 'original-order': true }
       });
 
       let portfolioFilters = select('#portfolio-flters li', true);
       let portfolioItems = select('.portfolio-item', true);
       let portfolioMoreButton = select('#portfolio-more');
       let portfolioMoreText = select('.portfolio-more-text');
-      const portfolioPreviewLimit = 3;
-      let portfolioExpanded = false;
+      const portfolioSection = select('#portfolio');
+      const portfolioPreviewLimit = 3;   // shown to begin with
+      const portfolioBatch = 6;          // added per press (two rows on a laptop)
+      const portfolioPillAfter = portfolioPreviewLimit + (portfolioBatch * 2); // the pill appears past this many
+      let portfolioShown = portfolioPreviewLimit;
       let activePortfolioFilter = '*';
+      const portfolioReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // "Showing 9 of 17 projects" with a progress line, and a "Show fewer" beside "See more" once opened
+      const portfolioProgress = select('.portfolio-progress');
+      const portfolioProgressFill = select('.portfolio-progress-fill');
+      const portfolioProgressText = select('.portfolio-progress-text');
+      const portfolioLessButton = select('#portfolio-less');
+
+      // the floating pill lives on body: a fixed element inside an animated (transformed) parent would scroll away
+      const portfolioPill = document.createElement('button');
+      portfolioPill.type = 'button';
+      portfolioPill.className = 'portfolio-collapse-pill';
+      portfolioPill.setAttribute('aria-label', 'Show fewer projects and go back to the top of Portfolio');
+      portfolioPill.innerHTML = '<i class="bi bi-arrow-up" aria-hidden="true"></i><span>Show fewer</span>';
+      portfolioPill.tabIndex = -1;
+      document.body.appendChild(portfolioPill);
 
       const matchesPortfolioFilter = (item, filter) => {
         return filter === '*' || item.matches(filter);
@@ -2578,40 +2609,132 @@
         return portfolioItems.filter((item) => matchesPortfolioFilter(item, activePortfolioFilter));
       }
 
+      // a count on each filter
+      portfolioFilters.forEach((filterItem) => {
+        const count = portfolioItems.filter((item) => matchesPortfolioFilter(item, filterItem.getAttribute('data-filter'))).length;
+        const badge = document.createElement('span');
+        badge.className = 'filter-count';
+        badge.textContent = count;
+        badge.setAttribute('aria-label', `(${count} project${count === 1 ? '' : 's'})`);
+        filterItem.appendChild(badge);
+      });
+
       const updatePortfolioMoreButton = () => {
-        if (!portfolioMoreButton || !portfolioMoreText) return;
+        const total = matchingPortfolioItems().length;
+        const shown = Math.min(portfolioShown, total);
+        const left = total - shown;
+        const expanded = shown > portfolioPreviewLimit;
 
-        const hiddenCount = Math.max(matchingPortfolioItems().length - portfolioPreviewLimit, 0);
-        const hasMoreItems = hiddenCount > 0;
-
-        portfolioMoreButton.classList.toggle('d-none', !hasMoreItems);
-        portfolioMoreButton.setAttribute('aria-expanded', portfolioExpanded ? 'true' : 'false');
-        portfolioMoreText.textContent = portfolioExpanded ? 'Show fewer projects' : `See ${hiddenCount} more project${hiddenCount === 1 ? '' : 's'}`;
-
-        let icon = portfolioMoreButton.querySelector('i');
-        if (icon) {
-          icon.classList.toggle('bi-chevron-down', !portfolioExpanded);
-          icon.classList.toggle('bi-chevron-up', portfolioExpanded);
+        const hasMore = total > portfolioPreviewLimit;
+        if (portfolioProgress) {
+          portfolioProgress.hidden = !hasMore;
+          portfolioProgressFill.style.width = `${total ? (shown / total) * 100 : 0}%`;
+          portfolioProgressText.textContent = `Showing ${shown} of ${total} projects`;
         }
+        if (portfolioLessButton) portfolioLessButton.hidden = !(expanded && left > 0);
+
+        if (portfolioMoreButton && portfolioMoreText) {
+          portfolioMoreButton.classList.toggle('d-none', !hasMore);
+          portfolioMoreButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          portfolioMoreButton.classList.toggle('is-collapse', left === 0);
+          if (left === 0) {
+            portfolioMoreText.textContent = 'Show fewer projects';
+          } else {
+            const next = Math.min(portfolioBatch, left);
+            portfolioMoreText.textContent = next === left
+              ? `See ${left} more project${left === 1 ? '' : 's'}`
+              : `See ${next} more · ${left} left`;
+          }
+
+          let icon = portfolioMoreButton.querySelector('i');
+          if (icon) {
+            icon.classList.toggle('bi-chevron-down', left > 0);
+            icon.classList.toggle('bi-chevron-up', left === 0);
+          }
+        }
+
+        updatePortfolioPill();
       }
 
+      // newest first, the page's order for ties: the batches are taken from the top of this order
+      const portfolioOrder = portfolioItems
+        .map((item, index) => ({ item, index, year: portfolioYear(item) }))
+        .sort((a, b) => (b.year - a.year) || (a.index - b.index))
+        .map((entry) => entry.item);
+
       const arrangePortfolio = () => {
-        let visibleCount = 0;
+        const visible = new Set(portfolioOrder
+          .filter((item) => matchesPortfolioFilter(item, activePortfolioFilter))
+          .slice(0, portfolioShown));
         portfolioIsotope.arrange({
           filter: function(itemElem) {
-            const item = itemElem || this;
-            if (!matchesPortfolioFilter(item, activePortfolioFilter)) return false;
-
-            visibleCount += 1;
-            return portfolioExpanded || visibleCount <= portfolioPreviewLimit;
+            return visible.has(itemElem || this);
           }
         });
 
         updatePortfolioMoreButton();
       }
 
+      // the pill shows while deep in a long list, and not when the button at the end is in sight anyway
+      let portfolioPillShown = false;
+      const updatePortfolioPill = () => {
+        let show = false;
+        if (portfolioShown > portfolioPillAfter) {
+          const grid = portfolioContainer.getBoundingClientRect();
+          const moreTop = portfolioMoreButton && !portfolioMoreButton.classList.contains('d-none')
+            ? portfolioMoreButton.getBoundingClientRect().top
+            : grid.bottom;
+          show = grid.top < -120 && grid.bottom > window.innerHeight * 0.55 && moreTop > window.innerHeight - 20;
+          if (show) {
+            portfolioPill.style.setProperty('--pill-x', `${Math.round(grid.left + (grid.width / 2))}px`);
+          }
+        }
+        if (show === portfolioPillShown) return;
+        portfolioPillShown = show;
+        portfolioPill.classList.toggle('is-shown', show);
+        portfolioPill.tabIndex = show ? 0 : -1;
+        if (!show && document.activeElement === portfolioPill && portfolioMoreButton) portfolioMoreButton.focus({ preventScroll: true });
+      }
+      let portfolioPillFrame = null;
+      const queuePortfolioPill = () => {
+        if (!portfolioPillFrame) portfolioPillFrame = requestAnimationFrame(() => { portfolioPillFrame = null; updatePortfolioPill(); });
+      }
+      window.addEventListener('scroll', queuePortfolioPill, { passive: true });
+      window.addEventListener('resize', queuePortfolioPill);
+
+      // Collapse: go back to the top of the section first, then fold the list away under the first few
+      // (folding it first would pull the page out from under the reader)
+      let portfolioCollapseTimer = null;
+      const collapsePortfolio = (focusTarget) => {
+        const top = portfolioSection.getBoundingClientRect().top + window.scrollY;
+        const distance = Math.abs(window.scrollY - top);
+        const finish = () => {
+          clearTimeout(portfolioCollapseTimer);
+          window.removeEventListener('scrollend', finish);
+          portfolioShown = portfolioPreviewLimit;
+          arrangePortfolio();
+          if (focusTarget) focusTarget.focus({ preventScroll: true });
+        }
+        clearTimeout(portfolioCollapseTimer);
+        if (distance < 4 || portfolioReduceMotion.matches) {
+          window.scrollTo({ top, behavior: 'instant' });
+          finish();
+          return;
+        }
+        window.addEventListener('scrollend', finish);
+        portfolioCollapseTimer = setTimeout(finish, Math.min(400 + (distance * 0.25), 1400)); // no scrollend (older Safari)
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+
+      const showAllPortfolio = () => {
+        portfolioShown = Infinity;
+        arrangePortfolio();
+      }
+      portfolioContainer.addEventListener('portfolio:show-all', showAllPortfolio);
+
       portfolioIsotope.on('arrangeComplete', function() {
-        AOS.refresh()
+        AOS.refresh();
+        queuePortfolioPill();
       });
 
       on('click', '#portfolio-flters li', function(e) {
@@ -2622,16 +2745,29 @@
         this.classList.add('filter-active');
 
         activePortfolioFilter = this.getAttribute('data-filter');
-        portfolioExpanded = false;
+        portfolioShown = portfolioPreviewLimit;
         arrangePortfolio();
       }, true);
 
       if (portfolioMoreButton) {
         portfolioMoreButton.addEventListener('click', function() {
-          portfolioExpanded = !portfolioExpanded;
+          const total = matchingPortfolioItems().length;
+          if (portfolioShown >= total) {
+            collapsePortfolio(portfolioMoreButton);
+            return;
+          }
+          portfolioShown = Math.min(portfolioShown, total) + portfolioBatch;
           arrangePortfolio();
         });
       }
+
+      if (portfolioLessButton) {
+        portfolioLessButton.addEventListener('click', () => collapsePortfolio(portfolioMoreButton));
+      }
+
+      portfolioPill.addEventListener('click', () => {
+        collapsePortfolio(portfolioMoreButton);
+      });
 
       arrangePortfolio();
     }
@@ -3325,13 +3461,13 @@
     const reviewCount = reviewDeck.querySelector('.review-count');
     const reviewReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const REVIEW_INTERVAL = 7000;
-    const REVIEW_THROW_MS = 420;
     let reviewOrder = reviewCards.map((card, index) => index); // reviewOrder[0] is the card on top
     let reviewBusy = false;
     let reviewAutoplay = !reviewReduceMotion.matches && reviewCards.length > 1;
     let reviewInView = false;
     let reviewHovered = false;
     let reviewFocused = false;
+    let reviewHeld = false;              // pressed on: the deck waits rather than turn under the finger
 
     const reviewSegments = reviewCards.map(() => {
       const segment = document.createElement('span');
@@ -3387,7 +3523,7 @@
 
     const updateReviewPlayback = () => {
       reviewDeck.classList.toggle('is-playing', reviewAutoplay && reviewInView);
-      reviewDeck.classList.toggle('is-paused', reviewHovered || reviewFocused || document.hidden);
+      reviewDeck.classList.toggle('is-paused', reviewHovered || reviewFocused || reviewHeld || document.hidden);
     }
 
     const stopReviewAutoplay = () => {
@@ -3395,57 +3531,181 @@
       updateReviewPlayback();
     }
 
-    // Top card off to one side and to the back of the deck
-    const nextReview = (side = 'left') => {
+    // Which way this deck sends its cards: away from its neighbour (data-throw="right" on the right-hand deck)
+    const reviewSide = reviewDeck.dataset.throw === 'right' ? 'right' : 'left';
+
+    // How far the card behind has come forward (0 at rest, 1 ready to take the top): set while dragging
+    const setReviewReveal = (value) => {
+      reviewDeck.style.setProperty('--reveal', value ? value.toFixed(3) : '0');
+    }
+
+    /*
+     * Cards move as in a real deck. Next: the top card swings out to the side, round behind the deck and in as
+     * the last card, while the one behind it takes the top straight away (so it shows through). Previous: the
+     * last card swings out from behind the deck and round onto the top.
+     * The move is one continuous curve (never stopping at the side), drawn as many small steps; the card
+     * changes between in front of and behind the deck at the far point of the swing, where it is clear of
+     * the deck, so the change is never seen. Rest positions match the CSS for data-pos 0, 1, 2 and hidden.
+     */
+    const REVIEW_CYCLE_MS = 720;
+    const REVIEW_STEPS = 30;
+    const REVIEW_REST = [
+      { y: 0, scale: 1, opacity: 1 },
+      { y: 14, scale: 0.95, opacity: 0.8 },
+      { y: 27, scale: 0.9, opacity: 0.5 },
+      { y: 32, scale: 0.86, opacity: 0 }
+    ];
+    const reviewRest = (position) => REVIEW_REST[Math.min(position, REVIEW_REST.length - 1)];
+    const reviewPose = (x, y, rotate, scale) => `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rotate.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+    // far enough out to the side to be clear of the deck (a little past its width)
+    const reviewOutDistance = (card) => card.offsetWidth + 24;
+    const canAnimateReviews = typeof Element !== 'undefined' && 'animate' in Element.prototype;
+    const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+    const easeOutSine = (t) => Math.sin((Math.PI * t) / 2);
+    const REVIEW_LOOP = 22; // px the card rises going out and drops coming round behind (so it never stalls at the side)
+    const smooth = (t) => t * t * (3 - (2 * t));
+    const lerp = (a, b, t) => a + ((b - a) * t);
+
+    // Keyframes for a swing: pose(u) gives the card's pose along the path (u 0 to 1), timing(t) maps time to
+    // u; the stacking changes at the far point (u = 0.5). Returns the keyframes and when (0 to 1) u reaches 0.5
+    const buildReviewSwing = (pose, timing, zBefore, zAfter) => {
+      const frames = [];
+      let crossAt = 0.5;
+      let crossed = false;
+      for (let i = 0; i <= REVIEW_STEPS; i++) {
+        const t = i / REVIEW_STEPS;
+        const u = timing(t);
+        if (!crossed && u >= 0.5 && i > 0) {
+          // the exact time the far point is reached, between this step and the one before
+          const tPrev = (i - 1) / REVIEW_STEPS;
+          const uPrev = timing(tPrev);
+          crossAt = tPrev + ((t - tPrev) * ((0.5 - uPrev) / Math.max(u - uPrev, 1e-6)));
+          const far = pose(0.5);
+          frames.push({ offset: crossAt, transform: far.transform, opacity: far.opacity, zIndex: zBefore });
+          frames.push({ offset: crossAt, transform: far.transform, opacity: far.opacity, zIndex: zAfter });
+          crossed = true;
+        }
+        const p = pose(u);
+        frames.push({ offset: t, transform: p.transform, opacity: p.opacity, zIndex: u >= 0.5 ? zAfter : zBefore });
+      }
+      return { frames, crossAt };
+    }
+
+    // Run a card's move; while it runs the card's own transitions stand aside (they would override it).
+    // A new turn asked for meanwhile (a quick second swipe or click) ends the move at once and goes on.
+    let reviewMove = null;
+    const cycleReviewCard = (card, frames, faceCard, faceAt) => {
+      card.classList.add('is-cycling');
+      const animation = card.animate(frames, { duration: REVIEW_CYCLE_MS, easing: 'linear', fill: 'none' });
+      const faceTimer = setTimeout(() => faceCard.classList.remove('keeps-face'), REVIEW_CYCLE_MS * faceAt);
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(faceTimer);
+        card.classList.remove('is-cycling');
+        faceCard.classList.remove('keeps-face');
+        reviewMove = null;
+        reviewBusy = false;
+      };
+      animation.addEventListener('finish', finish);
+      animation.addEventListener('cancel', finish);
+      reviewMove = { animation, finish };
+    }
+
+    const settleReviewMove = () => {
+      if (!reviewMove) return;
+      const { animation, finish } = reviewMove;
+      try { animation.finish(); } catch (error) { /* already done */ }
+      finish();
+    }
+
+    // from: where a dragged card was let go ({ x, y, rotate }), so the swing carries on from there
+    const nextReview = (side = reviewSide, from = null) => {
+      settleReviewMove();
       if (reviewBusy || reviewCards.length < 2) return;
       const top = reviewCards[reviewOrder[0]];
-      if (reviewReduceMotion.matches) {
-        reviewOrder.push(reviewOrder.shift());
+      reviewDeck.classList.remove('is-first-cycle');
+      reviewOrder.push(reviewOrder.shift());
+      setReviewReveal(0);
+      if (reviewReduceMotion.matches || !canAnimateReviews) {
+        resetReviewCard(top);
         renderReviews();
         return;
       }
-      reviewDeck.classList.remove('is-first-cycle');
       reviewBusy = true;
+      const direction = side === 'right' ? 1 : -1;
+      const out = reviewOutDistance(top);
+      const start = from || { x: 0, y: 0, rotate: 0 };
+      const rest = reviewRest(reviewCards.length - 1);
       top.classList.remove('is-dragging');
       top.style.transform = '';
-      top.classList.add('is-thrown', side === 'right' ? 'to-right' : 'to-left');
-      setTimeout(() => {
-        reviewOrder.push(reviewOrder.shift());
-        top.classList.remove('is-thrown', 'to-left', 'to-right');
-        renderReviews();
-        reviewBusy = false;
-      }, REVIEW_THROW_MS);
+      top.classList.add('keeps-face');
+      renderReviews();
+      const { frames, crossAt } = buildReviewSwing((u) => {
+        const swing = Math.sin(Math.PI * u);           // 0 at both ends, 1 at the far point
+        const settle = smooth(u);
+        return {
+          transform: reviewPose(
+            lerp(start.x, 0, u) + (direction * out * swing),
+            // out and up, then down round behind: still moving (downward) at the far point
+            lerp(start.y, rest.y, settle) - (REVIEW_LOOP * Math.sin(2 * Math.PI * u)) - (6 * swing),
+            lerp(start.rotate, 0, u) + (direction * 7 * swing),
+            lerp(1, rest.scale, settle)
+          ),
+          opacity: u < 0.5 ? 1 : lerp(1, rest.opacity, smooth((u - 0.5) * 2))
+        };
+      }, from ? easeOutSine : easeInOutSine, 4, 0);
+      // once it is behind the deck its face fades like the other cards at the back
+      cycleReviewCard(top, frames, top, crossAt);
     }
 
-    // The card at the back comes in from the side onto the top
     const previousReview = () => {
+      settleReviewMove();
       if (reviewBusy || reviewCards.length < 2) return;
       const back = reviewCards[reviewOrder[reviewOrder.length - 1]];
+      const oldTop = reviewCards[reviewOrder[0]];
+      const rest = reviewRest(reviewCards.length - 1);
       reviewOrder.unshift(reviewOrder.pop());
       reviewDeck.classList.remove('is-first-cycle');
-      if (reviewReduceMotion.matches) {
+      setReviewReveal(0);
+      if (reviewReduceMotion.matches || !canAnimateReviews) {
         renderReviews();
         return;
       }
       reviewBusy = true;
-      back.classList.add('is-dragging', 'is-thrown', 'to-left');
-      void back.offsetWidth;
-      back.classList.remove('is-dragging');
+      const direction = reviewSide === 'right' ? 1 : -1;
+      const out = reviewOutDistance(back);
+      // the card on top keeps its face until the incoming one comes over it
+      oldTop.classList.add('keeps-face');
       renderReviews();
-      requestAnimationFrame(() => back.classList.remove('is-thrown', 'to-left'));
-      setTimeout(() => { reviewBusy = false; }, REVIEW_THROW_MS);
+      const { frames, crossAt } = buildReviewSwing((u) => {
+        const swing = Math.sin(Math.PI * u);
+        const settle = smooth(u);
+        return {
+          transform: reviewPose(
+            direction * out * swing,
+            // out from low behind the deck, rising as it comes round, and down onto the top
+            lerp(rest.y, 0, settle) + (REVIEW_LOOP * Math.sin(2 * Math.PI * u)) - (6 * swing),
+            direction * 7 * swing,
+            lerp(rest.scale, 1, settle)
+          ),
+          opacity: u < 0.5 ? lerp(rest.opacity, 1, smooth(Math.min(u * 3, 1))) : 1
+        };
+      }, easeInOutSine, 0, 5);
+      cycleReviewCard(back, frames, oldTop, Math.min(crossAt + 0.12, 0.95));
     }
 
-    reviewDeck.querySelector('.review-next').addEventListener('click', () => { stopReviewAutoplay(); nextReview('left'); });
+    reviewDeck.querySelector('.review-next').addEventListener('click', () => { stopReviewAutoplay(); nextReview(); });
     reviewDeck.querySelector('.review-prev').addEventListener('click', () => { stopReviewAutoplay(); previousReview(); });
     reviewDeck.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowRight') { event.preventDefault(); stopReviewAutoplay(); nextReview('left'); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); stopReviewAutoplay(); nextReview(); }
       if (event.key === 'ArrowLeft') { event.preventDefault(); stopReviewAutoplay(); previousReview(); }
     });
 
     // Turning by itself: the active progress segment fills up, and when it is full the next card comes
     reviewProgress.addEventListener('animationend', () => {
-      if (reviewAutoplay && reviewInView) nextReview('left');
+      if (reviewAutoplay && reviewInView) nextReview();
     });
     reviewDeck.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') { reviewHovered = true; updateReviewPlayback(); } });
     reviewDeck.addEventListener('pointerleave', () => { reviewHovered = false; updateReviewPlayback(); });
@@ -3459,55 +3719,98 @@
       }, { threshold: 0.45 }).observe(reviewDeck);
     }
 
-    // Dragging the top card: it follows the finger, and thrown far or fast enough it goes to the back
+    // Dragging the top card: it follows the finger, and thrown far or fast enough it goes to the back.
+    // The press is watched on the whole window, not just the deck: a quick flick can leave the deck before it
+    // counts as a drag, and the release (wherever it happens) must still end it, or the card would latch on to
+    // the pointer. While pressed, the deck does not turn by itself under the finger.
     let reviewDrag = null;
     const reviewStack = reviewDeck.querySelector('.review-stack');
+    const reviewThrowDistance = (card) => Math.min(130, card.offsetWidth * 0.28); // dragged this far, it goes
 
-    reviewStack.addEventListener('pointerdown', (event) => {
-      if (reviewBusy || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      const card = event.target.closest('.review-card[data-pos="0"]');
-      if (!card) return;
-      reviewDrag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, active: false, lastX: event.clientX, lastT: event.timeStamp, vx: 0 };
-    });
+    function resetReviewCard(card) {
+      card.classList.remove('is-dragging');
+      card.style.transform = '';
+      setReviewReveal(0);
+    }
 
-    reviewStack.addEventListener('pointermove', (event) => {
+    const stopWatchingReviewDrag = () => {
+      window.removeEventListener('pointermove', moveReviewDrag);
+      window.removeEventListener('pointerup', endReviewDrag);
+      window.removeEventListener('pointercancel', endReviewDrag);
+      window.removeEventListener('blur', cancelReviewDrag);
+    }
+
+    const finishReviewDrag = (event, cancelled) => {
+      const { card, dx, vx, active, id } = reviewDrag;
+      reviewDrag = null;
+      stopWatchingReviewDrag();
+      reviewHeld = false;
+      reviewDeck.classList.remove('is-dragging');
+      try { if (card.hasPointerCapture(id)) card.releasePointerCapture(id); } catch (error) { /* already released */ }
+      updateReviewPlayback();
+      if (!active) return;
+      const far = Math.abs(dx) > reviewThrowDistance(card);
+      const fast = Math.abs(vx) > 0.55 && Math.abs(dx) > 30;
+      if (!cancelled && (far || fast) && !reviewBusy && reviewOrder[0] === reviewCards.indexOf(card)) {
+        nextReview(dx < 0 ? 'left' : 'right', { x: dx, y: Math.abs(dx) * -0.04, rotate: dx * 0.035 });
+      } else {
+        resetReviewCard(card);
+      }
+    }
+
+    function moveReviewDrag(event) {
       if (!reviewDrag || event.pointerId !== reviewDrag.id) return;
+      // the button is no longer down (its release was missed): end it here
+      if (event.pointerType !== 'touch' && event.buttons === 0) { finishReviewDrag(event, false); return; }
       const dx = event.clientX - reviewDrag.x;
       const dy = event.clientY - reviewDrag.y;
       if (!reviewDrag.active) {
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { reviewDrag = null; return; } // scrolling the page
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { finishReviewDrag(event, true); return; } // scrolling the page
         if (Math.abs(dx) < 8) return;
         reviewDrag.active = true;
         stopReviewAutoplay();
-        reviewDrag.card.setPointerCapture(event.pointerId);
+        try { reviewDrag.card.setPointerCapture(event.pointerId); } catch (error) { /* pointer already gone */ }
         reviewDrag.card.classList.add('is-dragging');
         reviewDeck.classList.add('is-dragging');
+        if (window.getSelection) window.getSelection().removeAllRanges();
       }
       const dt = Math.max(event.timeStamp - reviewDrag.lastT, 1);
       reviewDrag.vx = (event.clientX - reviewDrag.lastX) / dt;
       reviewDrag.lastX = event.clientX;
       reviewDrag.lastT = event.timeStamp;
       reviewDrag.dx = dx;
+      setReviewReveal(Math.min(Math.abs(dx) / reviewThrowDistance(reviewDrag.card), 1));
       reviewDrag.card.style.transform = `translate3d(${dx}px, ${Math.abs(dx) * -0.04}px, 0) rotate(${dx * 0.035}deg)`;
-    });
+    }
 
-    const endReviewDrag = (event) => {
+    function endReviewDrag(event) {
       if (!reviewDrag || event.pointerId !== reviewDrag.id) return;
-      const { card, dx, vx, active } = reviewDrag;
-      reviewDrag = null;
-      reviewDeck.classList.remove('is-dragging');
-      if (!active) return;
-      const far = Math.abs(dx) > Math.min(130, card.offsetWidth * 0.28);
-      const fast = Math.abs(vx) > 0.55 && Math.abs(dx) > 30;
-      if (event.type !== 'pointercancel' && (far || fast)) {
-        nextReview(dx < 0 ? 'left' : 'right');
-      } else {
-        card.classList.remove('is-dragging');
-        card.style.transform = '';
-      }
-    };
-    reviewStack.addEventListener('pointerup', endReviewDrag);
-    reviewStack.addEventListener('pointercancel', endReviewDrag);
+      finishReviewDrag(event, event.type === 'pointercancel');
+    }
+
+    function cancelReviewDrag() {
+      if (reviewDrag) finishReviewDrag(null, true);
+    }
+
+    reviewStack.addEventListener('pointerdown', (event) => {
+      if (reviewDrag || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      settleReviewMove(); // a card still on its way round: it lands now, and the new top can be taken
+      const card = event.target.closest('.review-card[data-pos="0"]');
+      if (!card) return;
+      reviewDrag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, active: false, lastX: event.clientX, lastT: event.timeStamp, vx: 0 };
+      reviewHeld = true;
+      updateReviewPlayback();
+      window.addEventListener('pointermove', moveReviewDrag);
+      window.addEventListener('pointerup', endReviewDrag);
+      window.addEventListener('pointercancel', endReviewDrag);
+      window.addEventListener('blur', cancelReviewDrag);
+    });
+    // a text selection or picture in the card must not turn into a browser drag (that would swallow the release)
+    reviewStack.addEventListener('dragstart', (event) => event.preventDefault());
+    reviewStack.addEventListener('lostpointercapture', (event) => {
+      // only the card's own hold on the pointer: on touch, the element first touched lets go when the card takes over
+      if (reviewDrag && reviewDrag.active && event.pointerId === reviewDrag.id && event.target === reviewDrag.card) finishReviewDrag(event, false);
+    });
 
     const remeasureReviews = () => {
       measureReviews();
