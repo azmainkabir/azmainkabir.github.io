@@ -1392,9 +1392,10 @@
         <div class="postcard-scene">
           <div class="postcard-stage">
 
-            <form id="contact-form" action="https://formsubmit.co/" method="POST" class="postcard" data-formsubmit-endpoint="" novalidate>
-              <input type="hidden" name="_template" value="box">
-              <input type="text" name="_honey" class="contact-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <!-- Messages are sent through Web3Forms (web3forms.com): data-web3forms-key is the form's access key -->
+            <form id="contact-form" method="POST" class="postcard" data-web3forms-key="c6cca2ce-e6b5-43e2-b127-54cd3684cd3b" novalidate>
+              <!-- spam trap: hidden from people, so only bots tick it -->
+              <input type="checkbox" name="botcheck" class="contact-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
 
               <!-- Right side of the card: stamp, postmark and the "address" lines -->
               <div class="postcard-address">
@@ -1425,22 +1426,22 @@
 
                 <div class="postcard-field">
                   <label for="name">From</label>
-                  <input type="text" name="Name" id="name" autocomplete="name" placeholder="Your name" maxlength="80" required>
+                  <input type="text" name="name" id="name" autocomplete="name" placeholder="Your name" maxlength="80" required>
                 </div>
                 <div class="postcard-field">
                   <label for="email">Email</label>
-                  <input type="email" name="Email" id="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+                  <input type="email" name="email" id="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
                 </div>
                 <div class="postcard-field">
                   <label for="subject">Subject</label>
-                  <input type="text" name="_subject" id="subject" placeholder="What's it about?" maxlength="120" required>
+                  <input type="text" name="subject" id="subject" placeholder="What's it about?" maxlength="120" required>
                 </div>
               </div>
 
               <!-- Left side of the card: the message -->
               <div class="postcard-message">
                 <label class="postcard-greeting" for="message">Dear Azmain,</label>
-                <textarea name="Message" id="message" rows="6" maxlength="1000" placeholder="Write your message here&hellip;" required></textarea>
+                <textarea name="message" id="message" rows="6" maxlength="1000" placeholder="Write your message here&hellip;" required></textarea>
                 <small id="charCount" class="postcard-count" aria-live="polite"></small>
               </div>
 
@@ -1459,6 +1460,7 @@
               <span class="envelope-pocket"></span>
               <span class="envelope-flap"></span>
               <span class="envelope-seal"><i class="bi bi-check-lg"></i></span>
+              <span class="envelope-return">Return to sender</span>
             </div>
 
           </div>
@@ -1491,11 +1493,9 @@
             const maxLength = 1000;
             let warningTimeout = null;
 
-            const encodedRecipient = ["a2FiaXJzd2FyYW43OTI=", "Z21haWwuY29t"];
-            const formSubmitEndpoint = form.dataset.formsubmitEndpoint.trim() || encodedRecipient.map(atob).join("@");
-            form.action = `https://formsubmit.co/${formSubmitEndpoint}`;
-            // Sent in the background (FormSubmit's AJAX endpoint), so the visitor never leaves the page
-            const ajaxEndpoint = `https://formsubmit.co/ajax/${formSubmitEndpoint}`;
+            // Sent in the background through Web3Forms, so the visitor never leaves the page
+            const web3formsKey = (form.dataset.web3formsKey || "").trim();
+            const ajaxEndpoint = "https://api.web3forms.com/submit";
 
             // The message box grows with what is written (whole lines at a time), up to about half the
             // screen, then scrolls; it never shrinks below its usual size
@@ -1613,7 +1613,7 @@
 
             const resetScene = () => {
               sending = false;
-              scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-flying", "is-sent");
+              scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-delivered", "is-returned", "is-flying", "is-sent");
               sentNote.hidden = true;
               sendButton.disabled = false;
               status.textContent = "";
@@ -1635,23 +1635,23 @@
                   method: "POST",
                   headers: { "Content-Type": "application/json", Accept: "application/json" },
                   body: JSON.stringify({
-                    Name: fields[0].value,
-                    Email: fields[1].value,
-                    _replyto: fields[1].value,
-                    _subject: fields[2].value,
-                    Message: fields[3].value,
-                    _template: "box",
-                    _honey: ""
+                    access_key: web3formsKey,
+                    name: fields[0].value,
+                    email: fields[1].value,
+                    subject: fields[2].value,
+                    message: fields[3].value,
+                    from_name: "Portfolio contact form"
                   }),
                   signal: controller ? controller.signal : undefined
                 });
                 const data = await response.json().catch(() => ({}));
                 const ok = response.ok && String(data.success) === "true";
-                if (!ok) console.warn("Contact form:", data.message || response.status);
-                return ok;
+                const reason = String(data.message || "");
+                if (!ok) console.warn("Contact form:", reason || response.status);
+                return { ok };
               } catch (error) {
                 console.warn("Contact form:", error);
-                return false;
+                return { ok: false, offline: !navigator.onLine };
               } finally {
                 if (timer) clearTimeout(timer);
               }
@@ -1660,8 +1660,8 @@
             form.addEventListener("submit", async (e) => {
               e.preventDefault();
               if (sending) return;
-              const honeypot = form.querySelector("input[name='_honey']");
-              if (honeypot.value !== "") return;
+              const honeypot = form.querySelector("input[name='botcheck']");
+              if (honeypot && honeypot.checked) return;
 
               fields.forEach((field) => { field.value = field.value.trim(); });
               const invalid = fields.find((field) => !field.checkValidity());
@@ -1714,13 +1714,31 @@
                 await wait(650);
               }
 
-              // the sealed envelope waits here until the message has really gone
-              const sent = await request;
-              if (!sent) {
-                showError("The postcard couldn't be sent just now. Please try again in a moment, or message me on LinkedIn.");
+              // the sealed envelope waits here (its seal plain, not ticked) until the message has really gone
+              const result = await request;
+              if (!result.ok) {
+                const message = result.offline
+                    ? "Returned to sender: you seem to be offline. Your message is still here, so try Send again once you're connected."
+                    : "Returned to sender: it couldn't be delivered just now. Your message is still here, so try Send again in a moment, or message me on LinkedIn.";
+                if (!reduceMotion.matches && scene.classList.contains("is-sealed")) {
+                  // a "Return to sender" stamp lands on the envelope, which opens, and the card comes back out
+                  status.textContent = "";
+                  scene.classList.add("is-returned");
+                  await wait(1000);
+                  scene.classList.remove("is-sealed");
+                  await wait(450);
+                  scene.classList.remove("is-tucking");
+                  await wait(600);
+                  scene.classList.remove("is-sending", "is-returned");
+                  await wait(600);
+                }
+                showError(message);
                 return;
               }
               if (!reduceMotion.matches) {
+                // delivered: the seal gets its tick, then off it goes
+                scene.classList.add("is-delivered");
+                await wait(450);
                 scene.classList.add("is-flying");
                 await wait(550);
               }
