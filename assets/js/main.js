@@ -58,7 +58,14 @@
    * Scrolls to an element with header offset
    */
   const scrollto = (el) => {
-    let elementPos = select(el).offsetTop
+    const target = select(el)
+    if (!target) return
+    // Its place in the page, also for a block inside a section (offsetTop alone is only relative to its
+    // positioned parent); offsets, unlike getBoundingClientRect, ignore a fade-in transform still in play.
+    // A section lands at the very top; a block inside one (the career journey) keeps a little room above it.
+    let elementPos = 0
+    for (let node = target; node; node = node.offsetParent) elementPos += node.offsetTop
+    if (target.tagName !== 'SECTION') elementPos = Math.max(elementPos - 24, 0)
     window.scrollTo({
       top: elementPos,
       behavior: 'smooth'
@@ -435,6 +442,18 @@
       return items.length ? items : ['No recognition found.'];
     }
 
+    // The career journey (in the about section, not a section of its own): its milestones, in order
+    const getJourneyLines = () => {
+      const stops = select('#career-journey .career-stop', true).map((stop, index) => {
+        const role = getTerminalText('.career-role', '', stop);
+        const org = getTerminalText('.career-org', '', stop);
+        const when = cleanTerminalText(stop.dataset.date || getTerminalText('.career-date', '', stop));
+        const where = cleanTerminalText(stop.dataset.place || '');
+        return `${index + 1}. ${[role, org].filter(Boolean).join(', ')}${when ? ` \u00b7 ${when}` : ''}${where ? ` \u00b7 ${where}` : ''}`;
+      });
+      return stops.length ? [...stops, 'Use cd journey to walk through it on the page.'] : ['No milestones found.'];
+    }
+
     const getGenericSectionLines = (section) => {
       const title = getTerminalText('.section-title h2', section.id, section);
       const intro = getTerminalText('.section-title p', '', section);
@@ -473,7 +492,11 @@
       experiences: ['work-experience', 'work'],
       jobs: ['work-experience', 'work'],
       job: ['work-experience', 'work'],
-      career: ['work-experience', 'work'],
+      career: ['journey', 'work-experience', 'work'],
+      'career-journey': ['journey'],
+      timeline: ['journey'],
+      milestones: ['journey'],
+      milestone: ['journey'],
       employment: ['work-experience', 'work'],
       papers: ['research-papers', 'research'],
       paper: ['research-papers', 'research'],
@@ -519,6 +542,8 @@
 
       select('main > section[id]', true).forEach((section) => {
         addFile(section.id, getSectionReader(section), `#${section.id}`);
+        // the career journey lives inside a section (about), yet can be read and jumped to by its own name
+        if (section.querySelector('#career-journey')) addFile('journey', getJourneyLines, '#career-journey');
         if (section.id === 'portfolio') {
           addFile('projects', getPortfolioLines, '#portfolio');
         }
@@ -853,6 +878,10 @@
           if (currentTerminalPath === '~/contact') {
             // The details themselves (with links): bare labels would look clickable but are not sections
             return getContactLines().filter((line) => !/^use /i.test(line));
+          }
+
+          if (currentTerminalPath === '~/journey') {
+            return getJourneyLines().filter((line) => !/^use /i.test(line));
           }
 
           if (currentTerminalPath === '~/skills') {
@@ -2141,6 +2170,7 @@
       if (resumeReducedMotion.matches) {
         stopResumeAnimation();
         applyResumeProgress(target, true);
+        settleResumeCoach();
         return;
       }
       if (resumeAnim) cancelAnimationFrame(resumeAnim.frame);
@@ -2178,6 +2208,7 @@
         applyResumeProgress(anim.to, false);
         leaveResumeMotion();
         refreshResumeAos();
+        settleResumeCoach();
       };
       anim.frame = requestAnimationFrame(step);
     }
@@ -2208,6 +2239,72 @@
         moveZipTeeth(-ZIP_PERIOD * 2);
         resumeZip.classList.remove('is-hinting');
       }, 900);
+    }
+
+    /*
+     * The coach mark: a ghost fingertip on the pull tab and a small label by it. Closed, it draws the tab
+     * down ("Pull down to unzip"); open, part way or fully (the slider then parked below the resume), it
+     * pushes it up ("Pull up to zip back"). It shows when the zipper comes into view, as soon as the zipper
+     * comes to rest after a pull or an animation (if the slider is on screen), and again after the window
+     * changes size; it goes at the first touch, when the zipper leaves the view, or after a few seconds. Once the
+     * zipper has been pulled that way on this visit it stops coming back for that way; a tap that doesn't
+     * pull brings it back, as does reaching the slider with the keyboard (then it names the key).
+     */
+    const resumeCoach = resumeZip.querySelector('.resume-zip-hint');
+    const resumeCoachText = resumeCoach ? resumeCoach.querySelector('.zip-hint-text') : null;
+    const resumeCoachIcon = resumeCoach ? resumeCoach.querySelector('.zip-hint-arrow i') : null;
+    try { localStorage.removeItem('resumeZipUsed'); } catch (error) { /* storage blocked */ } // an older version kept it for good
+    const resumeZipUsed = { down: false, up: false };
+    const resumeCoachShows = { down: 0, up: 0 };
+    const RESUME_COACH_MAX = 4;      // times per visit it comes back on its own, each way
+    let resumeCoachTimer = null;
+    let resumeSettleTimer = null;
+
+    const hideResumeCoach = () => {
+      clearTimeout(resumeCoachTimer);
+      clearTimeout(resumeSettleTimer);
+      resumeZip.classList.remove('is-coaching', 'is-coaching-up');
+    }
+
+    // which way to show: down while closed, up (zip back) once it is open at all
+    const resumeCoachWay = () => (resumeProgress <= 0.001 ? 'down' : 'up');
+
+    // how: 'view' (came into view), 'settle' (came to rest), 'resize', 'tap' or 'keyboard'
+    const showResumeCoach = (how = 'view') => {
+      const way = resumeCoachWay();
+      if (!resumeCoach || isDraggingResume || resumeAnim || resumeContent.classList.contains('resume-fits')) return false;
+      if (how === 'view' || how === 'settle' || how === 'resize') {
+        if (resumeZipUsed[way] || resumeCoachShows[way] >= RESUME_COACH_MAX) return false;
+        if (how !== 'resize') resumeCoachShows[way] += 1;
+      }
+      const touch = window.matchMedia('(hover: none)').matches;
+      const up = way === 'up';
+      resumeCoachText.textContent = how === 'keyboard'
+        ? (up ? 'Press \u2191 to zip back' : 'Press \u2193 to unzip')
+        : `${touch ? 'Pull' : 'Drag'} ${up ? 'up to zip back' : 'down to unzip'}`;
+      if (resumeCoachIcon) resumeCoachIcon.className = up ? 'bi bi-arrow-up' : 'bi bi-arrow-down';
+      resumeZip.classList.remove('is-coaching', 'is-coaching-up');
+      void resumeZip.offsetWidth; // start the fingertip over
+      resumeZip.classList.add('is-coaching');
+      resumeZip.classList.toggle('is-coaching-up', up);
+      clearTimeout(resumeCoachTimer);
+      resumeCoachTimer = setTimeout(hideResumeCoach, how === 'view' || how === 'settle' ? 7000 : 5000);
+      return true;
+    }
+
+    // The zipper has come to rest (let go, or done animating): with the slider on screen, show the way back
+    // straight away; it does not wait for the slider to scroll into view, which it may already be in
+    const settleResumeCoach = () => {
+      clearTimeout(resumeSettleTimer);
+      resumeSettleTimer = setTimeout(() => {
+        const box = resumeHandle.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < window.innerHeight - 40) showResumeCoach('settle');
+      }, 180);
+    }
+
+    const markResumeZipUsed = (way) => {
+      hideResumeCoach();
+      if (way) resumeZipUsed[way] = true;
     }
 
     /*
@@ -2331,6 +2428,7 @@
       if (isDraggingResume) return;
 
       event.preventDefault();
+      hideResumeCoach();
       stopResumeAnimation();
       isDraggingResume = true;
       didDragResume = false;
@@ -2376,6 +2474,7 @@
       if (!didDragResume && Math.abs(event.clientY - resumeGrabY) > 3) {
         didDragResume = true;
         resumeLastY = resumeGrabY;
+        markResumeZipUsed(resumeStartProgress >= 0.999 ? 'up' : 'down');
       }
 
       if (didDragResume) {
@@ -2421,10 +2520,12 @@
           else if (releaseVelocity < -RESUME_FLING) collapseResumeWithScroll();
           else if (resumeProgress <= snap) animateResumeProgress(0);
         }
+        // left where it was let go (no animation to finish it): it has come to rest now
+        if (didDragResume && !resumeAnim) settleResumeCoach();
       });
 
       if (!didDragResume && event.type === 'pointerup') {
-        hintResumeZip();
+        if (!showResumeCoach('tap')) hintResumeZip(); // tapped, not pulled: show how
       }
       refreshResumeAos();
     }
@@ -2441,6 +2542,7 @@
 
     if (resumeAction) {
       resumeAction.addEventListener('click', () => {
+        hideResumeCoach();
         if (resumeProgress >= 0.999) {
           collapseResumeWithScroll();
         } else {
@@ -2459,32 +2561,66 @@
       }, 820);
     }
 
+    // reached with the keyboard: say which keys work
+    resumeHandle.addEventListener('focus', () => {
+      let keyboard = true;
+      try { keyboard = resumeHandle.matches(':focus-visible'); } catch (error) { /* older browser */ }
+      if (keyboard) showResumeCoach('keyboard');
+    });
+    resumeHandle.addEventListener('blur', hideResumeCoach);
+
     resumeHandle.addEventListener('keydown', (event) => {
       const steps = { ArrowDown: 0.1, ArrowRight: 0.1, PageDown: 0.25, ArrowUp: -0.1, ArrowLeft: -0.1, PageUp: -0.25 };
 
       if (event.key in steps) {
         event.preventDefault();
+        markResumeZipUsed(steps[event.key] > 0 ? 'down' : 'up');
         animateResumeProgress((resumeAnim ? resumeAnim.to : resumeProgress) + steps[event.key]);
         keepResumeZipInView();
       } else if (event.key === 'Home' || ((event.key === 'Enter' || event.key === ' ') && resumeProgress >= 0.999)) {
         event.preventDefault();
+        markResumeZipUsed('up');
         collapseResumeWithScroll();
       } else if (event.key === 'End' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        markResumeZipUsed('down');
         animateResumeProgress(1);
         keepResumeZipInView();
       }
     });
 
-    // Swing the pull tab once when the resume first comes into view, so it reads as something to pull
+    // Swing the pull tab once when the resume first comes into view, so it reads as something to pull; until
+    // the zipper has been used, the coach mark shows too (each time it comes into view, a few times at most)
     if ('IntersectionObserver' in window) {
+      let zipSwung = false;
+      let zipCoachDelay = null;
+      let zipInView = false;
+      let zipResizeTimer = null;
       const zipHintObserver = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          zipHintObserver.disconnect();
-          setTimeout(hintResumeZip, 350);
+        const inView = entries.some((entry) => entry.isIntersecting);
+        zipInView = inView;
+        clearTimeout(zipCoachDelay);
+        if (!inView) {
+          hideResumeCoach();
+          return;
         }
-      }, { threshold: 1, rootMargin: '0px 0px -15% 0px' });
+        zipCoachDelay = setTimeout(() => {
+          // the coach mark tugs the tab itself; without it, the tab swings once
+          if (!showResumeCoach('view') && !zipSwung) hintResumeZip();
+          zipSwung = true;
+        }, 200);
+      }, { threshold: 0.9, rootMargin: '0px 0px -8% 0px' });
       zipHintObserver.observe(resumeHandle);
+
+      // A new window size (a phone turned, a window resized) is a new look at the page: show it again there
+      let zipCoachWidth = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === zipCoachWidth) return; // a phone's toolbar sliding, not a new size
+        zipCoachWidth = window.innerWidth;
+        hideResumeCoach();
+        clearTimeout(zipResizeTimer);
+        zipResizeTimer = setTimeout(() => { if (zipInView) showResumeCoach('resize'); }, 450);
+      });
     }
 
     // Phone browsers resize the window as their toolbars slide in and out while scrolling (and dragging):
@@ -3800,11 +3936,14 @@
     }
 
     reviewStack.addEventListener('pointerdown', (event) => {
-      if (reviewDrag || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      // a new press means any earlier one is over, even if its release never came (a long press that selected
+      // text, a context menu, a system gesture): let it go, so it can't block every swipe after it
+      if (reviewDrag) finishReviewDrag(null, true);
       settleReviewMove(); // a card still on its way round: it lands now, and the new top can be taken
       const card = event.target.closest('.review-card[data-pos="0"]');
       if (!card) return;
-      reviewDrag = { card, id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, active: false, lastX: event.clientX, lastT: event.timeStamp, vx: 0 };
+      reviewDrag = { card, id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, dx: 0, active: false, lastX: event.clientX, lastT: event.timeStamp, vx: 0 };
       reviewHeld = true;
       updateReviewPlayback();
       window.addEventListener('pointermove', moveReviewDrag);
@@ -3814,6 +3953,15 @@
     });
     // a text selection or picture in the card must not turn into a browser drag (that would swallow the release)
     reviewStack.addEventListener('dragstart', (event) => event.preventDefault());
+    // a press that turns into selecting text (or opens the long-press menu) is not a swipe: drop it before it moves
+    // (a mouse press starts a selection straight away, so for the mouse only the menu counts; a touch selects on a long press)
+    const dropReviewPress = (event) => {
+      if (!reviewDrag || reviewDrag.active) return;
+      if (event.type === 'selectstart' && reviewDrag.type === 'mouse') return;
+      finishReviewDrag(null, true);
+    };
+    reviewStack.addEventListener('selectstart', dropReviewPress);
+    reviewStack.addEventListener('contextmenu', dropReviewPress);
     reviewStack.addEventListener('lostpointercapture', (event) => {
       // only the card's own hold on the pointer: on touch, the element first touched lets go when the card takes over
       if (reviewDrag && reviewDrag.active && event.pointerId === reviewDrag.id && event.target === reviewDrag.card) finishReviewDrag(event, false);

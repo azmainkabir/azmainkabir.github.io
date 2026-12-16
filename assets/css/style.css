@@ -2606,6 +2606,285 @@ body:not(.dark-mode) .resume .resume-zip:not(.is-grabbed):not(:has(.resume-zip-h
 .resume .resume-zip.is-grabbed .zip-pull { transform: scaleY(1.12); }
 .resume .resume-zip.is-hinting .zip-pull { animation: zipPullSwing 0.9s ease-in-out; }
 
+/*
+ * The coach mark: a ghost fingertip on the pull tab, drawing it down, and a small label just above it
+ * ("Pull down to unzip"). Centred on the point of the cut, so it fits on every screen size;
+ * main.js shows it (.is-coaching) until the zipper has been used.
+ */
+.resume .resume-zip {
+  --zip-hint-bg: rgba(255, 255, 255, 0.94);
+  --zip-hint-fg: #2f3d4b;
+  --zip-hint-line: rgba(5, 99, 187, 0.18);
+  --zip-hint-accent: #0563bb;
+  --zip-hint-on-accent: #fff;
+  --zip-hint-glow: rgba(5, 99, 187, 0.22);
+}
+
+.resume .resume-zip-hint {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.resume .resume-zip.is-coaching .resume-zip-hint {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease;
+}
+
+/* never during a drag, and the "down" one never once it is fully open */
+.resume .resume-content.resume-expanded + .resume-zip:not(.is-coaching-up) .resume-zip-hint,
+.resume .resume-content.resume-dragging + .resume-zip .resume-zip-hint {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Fully open the slider is parked below the resume (main.js gives its place): the hint goes with it,
+   set the same way against the slider as when closed, and moves with it as it goes there */
+.resume .resume-zip-hint {
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s, left 0.6s cubic-bezier(0.22, 1, 0.36, 1), top 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.resume .resume-zip.is-coaching .resume-zip-hint {
+  transition: opacity 0.35s ease, left 0.6s cubic-bezier(0.22, 1, 0.36, 1), top 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.resume .resume-content.resume-expanded + .resume-zip.is-coaching-up .resume-zip-hint {
+  left: var(--zip-handle-open-x, 50%);
+  top: var(--zip-handle-open-y, 0px);
+}
+
+.resume .zip-hint-label {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px 5px 5px;
+  border: 1px solid var(--zip-hint-line);
+  border-radius: 999px;
+  background: var(--zip-hint-bg);
+  color: var(--zip-hint-fg);
+  box-shadow: 0 8px 22px -10px var(--zip-hint-glow), 0 2px 6px rgba(0, 0, 0, 0.08);
+  font-family: "Poppins", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translate(-50%, -6px);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* a little notch pointing down at the tab */
+.resume .zip-hint-label::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  margin-left: -5px;
+  border-right: 1px solid var(--zip-hint-line);
+  border-bottom: 1px solid var(--zip-hint-line);
+  background: var(--zip-hint-bg);
+  transform: rotate(45deg);
+}
+
+.resume .resume-zip.is-coaching .zip-hint-label {
+  transform: translate(-50%, 0);
+}
+
+.resume .zip-hint-arrow {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--zip-hint-accent);
+  color: var(--zip-hint-on-accent);
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.resume .zip-hint-arrow i {
+  display: block;
+  line-height: 1;
+}
+
+.resume .resume-zip.is-coaching .zip-hint-arrow i {
+  animation: zipHintArrow 1.6s ease-in-out 0.25s infinite;
+}
+
+.resume .resume-zip.is-coaching-up .zip-hint-arrow i {
+  animation-direction: reverse;
+}
+
+/* Fully open, the label sits beside the parked slider, in the empty space below the resume's last lines
+   (above it, it would cover what was just read); on a small phone its words wrap to two lines to fit.
+   Part way open, the slider is still at the point of the cut: the label stays above it, as when closed. */
+.resume .resume-content.resume-expanded + .resume-zip.is-coaching-up .zip-hint-label {
+  left: 30px;
+  bottom: auto;
+  top: 14px;
+  width: max-content; /* its own width, not the narrow box it is placed from */
+  max-width: calc(50vw - 44px);
+  border-radius: 18px;
+  white-space: normal;
+  line-height: 1.2;
+  transform: translate(-6px, -50%);
+}
+
+.resume .resume-content.resume-expanded + .resume-zip.is-coaching.is-coaching-up .zip-hint-label {
+  transform: translate(0, -50%);
+}
+
+.resume .resume-content.resume-expanded + .resume-zip.is-coaching-up .zip-hint-label::before {
+  left: -5px;
+  top: 50%;
+  bottom: auto;
+  margin: -5px 0 0;
+  border-right: 0;
+  border-top: 0;
+  border-left: 1px solid var(--zip-hint-line);
+  border-bottom: 1px solid var(--zip-hint-line);
+}
+
+.resume .resume-zip.is-coaching-up .zip-hint-arrow {
+  flex: none;
+}
+
+/* the fingertip: a soft ring on the pull tab that presses, draws it down, and lifts */
+.resume .zip-hint-touch {
+  position: absolute;
+  left: -14px;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--zip-hint-accent);
+  background: color-mix(in srgb, var(--zip-hint-accent) 22%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--zip-hint-accent) 10%, transparent);
+  opacity: 0;
+}
+
+.resume .resume-zip.is-coaching .zip-hint-touch {
+  animation: zipHintTouch 1.9s cubic-bezier(0.45, 0, 0.25, 1) 0.25s 2 both;
+}
+
+/* the tab gives a little with the fingertip */
+.resume .resume-zip.is-coaching .zip-pull {
+  animation: zipHintTug 1.9s cubic-bezier(0.45, 0, 0.25, 1) 0.25s 2;
+}
+
+/* pulling up: the fingertip starts on the ring and pushes up toward the label, the tab tucks up with it */
+.resume .resume-zip.is-coaching-up .zip-hint-touch {
+  animation-name: zipHintTouchUp;
+}
+
+.resume .resume-zip.is-coaching-up .zip-pull {
+  animation-name: zipHintTugUp;
+}
+
+@keyframes zipHintTouch {
+  0% { opacity: 0; transform: translateY(0) scale(1.5); }
+  16% { opacity: 1; transform: translateY(0) scale(0.9); }
+  24% { opacity: 1; transform: translateY(0) scale(1); }
+  62% { opacity: 1; transform: translateY(30px) scale(1); }
+  80%, 100% { opacity: 0; transform: translateY(34px) scale(1.2); }
+}
+
+@keyframes zipHintTouchUp {
+  0% { opacity: 0; transform: translateY(0) scale(1.5); }
+  16% { opacity: 1; transform: translateY(0) scale(0.9); }
+  24% { opacity: 1; transform: translateY(0) scale(1); }
+  62% { opacity: 1; transform: translateY(-20px) scale(1); }
+  80%, 100% { opacity: 0; transform: translateY(-24px) scale(1.2); }
+}
+
+@keyframes zipHintTugUp {
+  0%, 24% { transform: scaleY(1); }
+  62% { transform: scaleY(0.84); }
+  80%, 100% { transform: scaleY(1); }
+}
+
+@keyframes zipHintTug {
+  0%, 24% { transform: scaleY(1); }
+  62% { transform: scaleY(1.22); }
+  80%, 100% { transform: scaleY(1); }
+}
+
+@keyframes zipHintArrow {
+  0%, 15% { transform: translateY(-14px); opacity: 0; }
+  35%, 65% { transform: translateY(0); opacity: 1; }
+  85%, 100% { transform: translateY(14px); opacity: 0; }
+}
+
+/* small phones: a slightly smaller label */
+@media (max-width: 374px) {
+  .resume .zip-hint-label {
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
+    font-size: 11.5px;
+  }
+
+  .resume .zip-hint-arrow {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume .resume-zip.is-coaching .zip-hint-touch,
+  .resume .resume-zip.is-coaching .zip-pull,
+  .resume .resume-zip.is-coaching .zip-hint-arrow i {
+    animation: none;
+  }
+
+  .resume .zip-hint-label,
+  .resume .resume-zip-hint,
+  .resume .resume-zip.is-coaching .resume-zip-hint {
+    transition: none;
+  }
+
+  .resume .resume-zip.is-coaching .zip-hint-touch {
+    opacity: 0.9;
+    transform: translateY(14px);
+  }
+
+  .resume .resume-zip.is-coaching-up .zip-hint-touch {
+    transform: none;
+  }
+}
+
+body.dark-mode .resume .resume-zip {
+  --zip-hint-bg: rgba(31, 45, 58, 0.95);
+  --zip-hint-fg: #e4f5ff;
+  --zip-hint-line: rgba(128, 216, 255, 0.28);
+  --zip-hint-accent: #80d8ff;
+  --zip-hint-on-accent: #0d151d;
+  --zip-hint-glow: rgba(0, 0, 0, 0.7);
+}
+
+body.dark-mode.dusk-mode .resume .resume-zip {
+  --zip-hint-bg: rgba(74, 38, 60, 0.95);
+  --zip-hint-fg: #fbe8ef;
+  --zip-hint-line: rgba(237, 146, 174, 0.32);
+  --zip-hint-accent: rgb(237, 146, 174);
+  --zip-hint-on-accent: rgb(40, 19, 33);
+  --zip-hint-glow: rgba(7, 4, 6, 0.75);
+}
+
 @keyframes zipPullSwing {
   0%, 100% { transform: rotate(0); }
   22% { transform: rotate(18deg); }

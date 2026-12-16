@@ -618,6 +618,14 @@
              Its slider is the handle: drag it down to unzip the resume, up to zip it closed. -->
         <div class="resume-zip">
           <div id="resume-toggle" class="resume-zip-handle" role="slider" tabindex="0" aria-label="Resume zipper: drag down to open, up to close" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Resume preview" aria-controls="resume-content"></div>
+          <!-- A first-visit coach mark beside the pull tab (shown by main.js until the zipper has been used once) -->
+          <div class="resume-zip-hint" aria-hidden="true">
+            <span class="zip-hint-touch"></span>
+            <span class="zip-hint-label">
+              <span class="zip-hint-arrow"><i class="bi bi-arrow-down"></i></span>
+              <span class="zip-hint-text">Pull down to unzip</span>
+            </span>
+          </div>
         </div>
 
         <div class="resume-action-wrap">
