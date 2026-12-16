@@ -140,10 +140,17 @@
   /**
    * Scroll with ofset on page load with hash links in the url
    */
+  // the Recognition section used to be called #testimonials: old links still land on it
+  if (window.location.hash === '#testimonials' && history.replaceState) {
+    history.replaceState(null, '', '#recognition');
+  }
+
   window.addEventListener('load', () => {
     if (window.location.hash) {
       if (select(window.location.hash)) {
-        scrollto(window.location.hash)
+        // after the other load work: the portfolio grid settles to its first few projects on load, which
+        // changes the height of everything above the later sections
+        setTimeout(() => scrollto(window.location.hash), 120)
       }
     }
   });
@@ -407,8 +414,8 @@
       if (container) container.dispatchEvent(new CustomEvent('portfolio:show-all'));
     }
 
-    const getTestimonialsLines = () => {
-      const awards = select('#testimonials .award-card', true).map((item) => {
+    const getRecognitionLines = () => {
+      const awards = select('#recognition .award-card', true).map((item) => {
         const title = getTerminalText('.award-title', '', item);
         const kicker = getTerminalText('.award-kicker', '', item);
         const from = getTerminalText('.award-from', '', item);
@@ -417,15 +424,15 @@
         const line = quote ? (isNote ? `- ${quote}` : `- "${quote}"`) : '';
         return [kicker ? `${kicker}:` : '', title, from ? `(${from})` : '', line].filter(Boolean).join(' ');
       });
-      const reviews = select('#testimonials .review-card', true).map((item) => {
+      const reviews = select('#recognition .review-card', true).map((item) => {
         const name = getTerminalText('.review-who h3', '', item);
         const role = getTerminalText('.review-who span', '', item);
         const quote = getTerminalTexts('.review-quote p', item).join(' / ');
         return [name, role ? `(${role})` : '', quote ? `- ${quote}` : ''].filter(Boolean).join(' ');
       });
-      const testimonials = [...awards, ...reviews].filter(Boolean);
+      const items = [...awards, ...reviews].filter(Boolean);
 
-      return testimonials.length ? testimonials : ['No testimonials found.'];
+      return items.length ? items : ['No recognition found.'];
     }
 
     const getGenericSectionLines = (section) => {
@@ -452,7 +459,7 @@
           return [...lines, 'Use cd resume to jump to the full resume section.'];
         },
         portfolio: getPortfolioLines,
-        testimonials: getTestimonialsLines,
+        recognition: getRecognitionLines,
         contact: getContactLines
       };
 
@@ -488,9 +495,9 @@
       cv: ['resume'],
       bio: ['about'],
       me: ['about'],
-      reviews: ['testimonials'],
-      recognition: ['testimonials'],
-      recommendations: ['testimonials'],
+      reviews: ['recognition'],
+      testimonials: ['recognition'],
+      recommendations: ['recognition'],
       email: ['contact'],
       hire: ['contact'],
       links: ['contact'],
@@ -3451,7 +3458,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitRingText);
 
   /**
-   * Testimonials: client reviews as a deck of cards. The front card can be thrown off to either side
+   * Recognition: the awards and the client reviews, each as a deck of cards. The front card can be thrown off to either side
    * (drag or swipe it), or the arrows / arrow keys used; a thrown card goes to the back of the deck.
    * While in view it turns by itself, pausing on hover or focus, until the visitor takes over.
    */
@@ -3826,7 +3833,7 @@
     renderReviews();
     updateReviewPlayback();
   };
-  select('#testimonials .review-deck', true).forEach(initCardDeck);
+  select('#recognition .review-deck', true).forEach(initCardDeck);
 
   /**
    * Animation on scroll

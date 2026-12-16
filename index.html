@@ -71,7 +71,7 @@
         <li><a href="#resume" class="nav-link scrollto"><i class="bx bx-news"></i> <span>Resume</span></a></li>
         <li><a href="#portfolio" class="nav-link scrollto"><i class="bx bx-gallery-vertical-end"></i> <span>Portfolio</span></a>
         </li>
-        <li><a href="#testimonials" class="nav-link scrollto"><i class="bx bx-certification"></i> <span>Recognition</span></a></li>
+        <li><a href="#recognition" class="nav-link scrollto"><i class="bx bx-certification"></i> <span>Recognition</span></a></li>
         <li><a href="#contact" class="nav-link scrollto"><i class="bx bx-envelope"></i> <span>Contact</span></a></li>
       </ul>
     </nav><!-- .nav-menu -->
@@ -1233,21 +1233,21 @@
     </section><!-- End Skills Section -->
     
 
-    <!-- ======= Testimonials Section ======= -->
-    <section id="testimonials" class="testimonials section-bg">
+    <!-- ======= Recognition Section ======= -->
+    <section id="recognition" class="recognition section-bg">
       <div class="container" data-aos="fade-up">
 
         <div class="section-title">
           <h2>Recognition</h2>
         </div>
 
-        <div class="recognition">
+        <div class="recognition-grid">
 
           <!-- Awards and honours: certificates in a deck, turning like the reviews beside them -->
           <div class="review-deck award-deck" data-aos="fade-up" data-aos-delay="100" data-offset="3500" role="region" aria-roledescription="carousel" aria-label="Awards and honours" tabindex="0">
             <div class="review-stack" aria-live="polite">
 
-          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+          <article class="review-card award-card" aria-roledescription="slide">
             <span class="award-ribbon" aria-hidden="true"><i class="bx bxs-trophy"></i></span>
             <p class="award-kicker">Award &middot; 2025</p>
             <h3 class="award-title">Demo Cross-Domain Collaborative Innovation Award</h3>
@@ -1271,7 +1271,7 @@
             </div>
           </article>
 
-          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+          <article class="review-card award-card" aria-roledescription="slide">
             <span class="award-ribbon" aria-hidden="true"><i class="bi bi-award-fill"></i></span>
             <p class="award-kicker">Fellowship &middot; 2022 &ndash; 2024</p>
             <h3 class="award-title">University of Manitoba Graduate Fellowship (UMGF)</h3>
@@ -1295,7 +1295,7 @@
             </div>
           </article>
 
-          <article class="testimonial-item review-card award-card" aria-roledescription="slide">
+          <article class="review-card award-card" aria-roledescription="slide">
             <span class="award-ribbon" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
             <p class="award-kicker">Academic honours &middot; 2020 &ndash; 2021</p>
             <h3 class="award-title">The VC&rsquo;s List &times;3 &amp; the Dean&rsquo;s List &times;2</h3>
@@ -1332,7 +1332,7 @@
           <div class="review-deck" data-aos="fade-up" data-aos-delay="200" data-throw="right" role="region" aria-roledescription="carousel" aria-label="Client reviews" tabindex="0">
             <div class="review-stack" aria-live="polite">
 
-              <article class="testimonial-item review-card" style="--hue: 205" aria-roledescription="slide">
+              <article class="review-card" style="--hue: 205" aria-roledescription="slide">
                 <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
                 <blockquote class="review-quote">
                   <p>He's a very talented guy. I love to work with him, He a fast developer, that understanding the process of the project. highly recommend him.</p>
@@ -1344,7 +1344,7 @@
                 </footer>
               </article>
 
-              <article class="testimonial-item review-card is-short" style="--hue: 330" aria-roledescription="slide">
+              <article class="review-card is-short" style="--hue: 330" aria-roledescription="slide">
                 <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
                 <blockquote class="review-quote">
                   <p>Great service. Professional communication. Thanks</p>
@@ -1355,7 +1355,7 @@
                 </footer>
               </article>
 
-              <article class="testimonial-item review-card is-short" style="--hue: 168" aria-roledescription="slide">
+              <article class="review-card is-short" style="--hue: 168" aria-roledescription="slide">
                 <span class="review-mark" aria-hidden="true"><i class="bx bxs-quote-left"></i></span>
                 <blockquote class="review-quote">
                   <p>High quality, very Fast and excellent service.</p>
@@ -1378,7 +1378,7 @@
         </div>
 
       </div>
-    </section><!-- End Testimonials Section -->
+    </section><!-- End Recognition Section -->
 
     <!-- ======= Contact Section ======= -->
     <section id="contact" class="contact">
@@ -1462,6 +1462,9 @@
               <span class="envelope-seal"><i class="bi bi-check-lg"></i></span>
               <span class="envelope-return">Return to sender</span>
             </div>
+
+            <!-- Under the envelope while sending: what is happening (sealing, sending, delivered, returned) -->
+            <p class="postcard-caption" role="status" aria-live="polite"></p>
 
           </div>
 
@@ -1611,8 +1614,15 @@
             const sentNote = scene.querySelector(".postcard-sent");
             const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+            const caption = scene.querySelector(".postcard-caption");
+            const setCaption = (text, state = "") => {
+              caption.textContent = text;
+              caption.className = `postcard-caption${state ? ` ${state}` : ""}`;
+            };
+
             const resetScene = () => {
               sending = false;
+              setCaption("");
               scene.classList.remove("is-sending", "is-tucking", "is-sealed", "is-delivered", "is-returned", "is-flying", "is-sent");
               sentNote.hidden = true;
               sendButton.disabled = false;
@@ -1640,7 +1650,7 @@
                     email: fields[1].value,
                     subject: fields[2].value,
                     message: fields[3].value,
-                    from_name: "Portfolio contact form"
+                    from_name: fields[0].value // the email shows who wrote, by name
                   }),
                   signal: controller ? controller.signal : undefined
                 });
@@ -1675,8 +1685,16 @@
               status.classList.remove("is-error");
               sending = true;
               sendButton.disabled = true;
-              status.textContent = "Sending your postcard…";
               const request = sendMessage();
+              // on a slow connection, say so rather than leave the envelope waiting in silence
+              let slowTimer = null;
+              const sayWhileWaiting = (text) => {
+                if (reduceMotion.matches) status.textContent = text;
+                else setCaption(text, "is-waiting");
+              };
+              request.then(() => clearTimeout(slowTimer));
+              slowTimer = setTimeout(() => sayWhileWaiting("Still sending… the connection is slow"), 8000);
+              if (reduceMotion.matches) status.textContent = "Sending your postcard…";
 
               if (!reduceMotion.matches) {
                 // Fit the card into the envelope: the scale and the move are measured from the real layout
@@ -1706,12 +1724,15 @@
                 scene.style.setProperty("--tuck-inside", `${inside - centerY}px`);
                 scene.style.setProperty("--tuck-scale", scale.toFixed(4));
 
+                status.textContent = "";
+                setCaption("Sealing your postcard…", "is-waiting");
                 scene.classList.add("is-sending");
                 await wait(650);
                 scene.classList.add("is-tucking");
                 await wait(650);
                 scene.classList.add("is-sealed");
                 await wait(650);
+                if (!caption.textContent.startsWith("Still")) setCaption("Sending…", "is-waiting");
               }
 
               // the sealed envelope waits here (its seal plain, not ticked) until the message has really gone
@@ -1723,6 +1744,7 @@
                 if (!reduceMotion.matches && scene.classList.contains("is-sealed")) {
                   // a "Return to sender" stamp lands on the envelope, which opens, and the card comes back out
                   status.textContent = "";
+                  setCaption("Couldn't be delivered", "is-failed");
                   scene.classList.add("is-returned");
                   await wait(1000);
                   scene.classList.remove("is-sealed");
@@ -1737,6 +1759,7 @@
               }
               if (!reduceMotion.matches) {
                 // delivered: the seal gets its tick, then off it goes
+                setCaption("Delivered", "is-done");
                 scene.classList.add("is-delivered");
                 await wait(450);
                 scene.classList.add("is-flying");
