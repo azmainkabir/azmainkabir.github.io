@@ -181,8 +181,28 @@
   if (document.readyState === 'complete') markPageLoaded();
   else window.addEventListener('load', markPageLoaded, { once: true });
 
+  /*
+   * Work that can wait (the night sky's setup, shrinking oversized pictures) waits for the welcome: until
+   * the page has loaded, the tour of the themes has played and the hero has zoomed in, so none of it
+   * lands in the middle of those animations and makes them stutter. Without a tour, right after loading.
+   */
+  const whenWelcomeDone = (callback) => {
+    const afterTour = () => {
+      if (!document.body.classList.contains('tour-hold')) {
+        // the zoom-in after the tour takes ~1.1s (body.tour-reveal)
+        if (document.body.classList.contains('tour-reveal')) setTimeout(callback, 1200);
+        else callback();
+        return;
+      }
+      document.addEventListener('themetour:end', () => setTimeout(callback, 1200), { once: true });
+    };
+    if (document.readyState === 'complete') afterTour();
+    else window.addEventListener('load', afterTour, { once: true });
+  };
+
   // Theme switch (light / dusk / dark): sweep the old sky away through a sunset or dawn glow over the hero.
   // Only for a choice made on the switch (not the saved theme applied on load), only while the hero is visible.
+  let passHeroClouds = null; // set by the time-lapse clouds below
   const themeHero = select('#hero');
   const themeSwitch = select('#theme-switch');
   if (themeHero && themeSwitch && 'MutationObserver' in window) {
@@ -208,15 +228,98 @@
       if (!themeArmed && !themeSwitch.classList.contains('is-touring')) return;
       themeArmed = false;
       if (themeMotion.matches || themeHero.classList.contains('is-offscreen')) return;
+      if (passHeroClouds) passHeroClouds();
       themeHero.classList.remove('theme-shift');
       void themeHero.offsetWidth; // restart the sweep if the theme changes again mid-way
       themeHero.dataset.themeFrom = from;
       themeHero.dataset.themeTo = theme;
       themeHero.classList.add('theme-shift');
       clearTimeout(themeTimer);
-      // the sun's glide (1.3s, or 0.5s in the welcome tour's quick mode) stays behind the ridge till it ends
-      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), document.body.classList.contains('theme-quick') ? 650 : 1500);
+      // the sun's glide (1.3s, or 0.36s in the welcome tour's quick mode) stays behind the ridge till it ends
+      themeTimer = setTimeout(() => themeHero.classList.remove('theme-shift'), document.body.classList.contains('theme-quick') ? 460 : 1500);
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /*
+   * Time-lapse clouds (see .hero-clouds in style.css). While the weather changes they stream across the
+   * sky, right to left, each on a loop of its own (fast: a pass takes about half a second). When it settles,
+   * no new cloud comes in: each finishes the pass it is on, speeding up, and leaves over the left edge, so the
+   * sky is clear and still as soon as it lands, with nothing fading away in place.
+   * Welcome tour: from the moment the page shows until the tour lands on the saved theme.
+   * A theme switch: for the first part of the sky's change.
+   */
+  const heroClouds = select('#hero .hero-clouds');
+  const cloudMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (heroClouds && heroClouds.animate) {
+    const cloudEls = [...heroClouds.querySelectorAll('.hero-cloud')];
+    const CLOUD_PASS = [0.62, 0.46, 0.78, 0.42, 0.55, 0.5];      // seconds to cross the sky
+    const CLOUD_START = [0.2, 0.55, 0.38, 0.8, 0.08, 0.66];      // how far along each is when they appear
+    let cloudAnims = [];
+    let cloudLeaving = false;
+    let cloudStopTimer = null;
+
+    const cloudsGone = () => {
+      heroClouds.classList.remove('is-passing');
+      cloudAnims.forEach((anim) => anim.cancel());
+      cloudAnims = [];
+      cloudLeaving = false;
+    };
+
+    const startClouds = () => {
+      if (cloudMotion.matches) return;
+      clearTimeout(cloudStopTimer);
+      // already in the sky (perhaps on their way out): keep them streaming
+      if (cloudAnims.length) {
+        cloudLeaving = false;
+        cloudAnims.forEach((anim) => {
+          anim.effect.updateTiming({ iterations: Infinity });
+          anim.updatePlaybackRate(1);
+        });
+        return;
+      }
+      heroClouds.classList.add('is-passing');
+      const skyWidth = heroClouds.clientWidth;
+      cloudAnims = cloudEls.map((cloud, index) => {
+        const distance = skyWidth + cloud.offsetWidth; // from just off the right edge to just off the left
+        const anim = cloud.animate([
+          { transform: 'translate3d(0, 0, 0) scaleX(1)' },
+          { transform: `translate3d(${-distance}px, 0, 0) scaleX(1.12)` }
+        ], { duration: CLOUD_PASS[index % CLOUD_PASS.length] * 1000, iterations: Infinity, easing: 'linear' });
+        anim.currentTime = CLOUD_START[index % CLOUD_START.length] * CLOUD_PASS[index % CLOUD_PASS.length] * 1000;
+        return anim;
+      });
+    };
+
+    const stopClouds = () => {
+      if (!cloudAnims.length || cloudLeaving) return;
+      cloudLeaving = true;
+      const anims = cloudAnims;
+      anims.forEach((anim) => {
+        // this pass is its last one, at double speed
+        const pass = anim.effect.getComputedTiming().currentIteration || 0;
+        anim.effect.updateTiming({ iterations: pass + 1 });
+        anim.updatePlaybackRate(2);
+      });
+      Promise.all(anims.map((anim) => anim.finished)).then(() => {
+        if (cloudLeaving && cloudAnims === anims) cloudsGone();
+      }, () => {});
+    };
+
+    // the welcome tour: from the moment the page shows until it lands
+    const startTourClouds = () => {
+      if (!document.body.classList.contains('tour-hold')) return;
+      startClouds();
+      document.addEventListener('themetour:landing', stopClouds, { once: true });
+    };
+    if (document.readyState === 'complete') startTourClouds();
+    else window.addEventListener('load', startTourClouds, { once: true });
+
+    // a theme picked on the switch (the sweep below calls this): clouds for the first part of the change
+    passHeroClouds = () => {
+      if (document.body.classList.contains('tour-hold')) return; // the tour runs its own
+      startClouds();
+      cloudStopTimer = setTimeout(stopClouds, 650);
+    };
   }
 
   // Pause the hero's CSS animations (aurora, rays, moving dots) while the hero is scrolled out of view
@@ -2654,13 +2757,21 @@
   if (typed) {
     let typed_strings = typed.getAttribute('data-typed-items')
     typed_strings = typed_strings.split(',')
-    new Typed('.typed', {
+    const startTyped = () => new Typed('.typed', {
       strings: typed_strings,
       loop: true,
       typeSpeed: 100,
       backSpeed: 50,
       backDelay: 2000
     });
+    // Start typing once the hero can be seen: after loading, and after the welcome tour of the themes
+    // if one plays (the hero's words wait for it, see the theme script in index.html)
+    const typeWhenShown = () => {
+      if (document.body.classList.contains('tour-hold')) document.addEventListener('themetour:end', startTyped, { once: true });
+      else startTyped();
+    };
+    if (document.readyState === 'complete') typeWhenShown();
+    else window.addEventListener('load', typeWhenShown, { once: true });
   }
 
   /**
@@ -3255,6 +3366,12 @@
 
           meteors = meteors.filter((meteor) => (now - meteor.born) / 1000 < meteor.life);
           ctx.lineCap = 'round';
+          // the area painted this frame (so the next frame clears just that, not the whole sky)
+          let box = null;
+          const grow = (x0, y0, x1, y1, pad) => {
+            const bx = [Math.min(x0, x1) - pad, Math.min(y0, y1) - pad, Math.max(x0, x1) + pad, Math.max(y0, y1) + pad];
+            box = box ? [Math.min(box[0], bx[0]), Math.min(box[1], bx[1]), Math.max(box[2], bx[2]), Math.max(box[3], bx[3])] : bx;
+          };
           meteors.forEach((meteor) => {
             const age = (now - meteor.born) / 1000;
             const progress = age / meteor.life;
@@ -3266,6 +3383,7 @@
             const tailX = headX - ((meteor.vx / speed) * tail);
             const tailY = headY - ((meteor.vy / speed) * tail);
 
+            grow(headX, headY, tailX, tailY, (meteor.width * 4) + 3);
             const trail = ctx.createLinearGradient(headX, headY, tailX, tailY);
             trail.addColorStop(0, `rgba(${meteor.color},${(0.95 * fade).toFixed(3)})`);
             trail.addColorStop(0.25, `rgba(${meteor.color},${(0.45 * fade).toFixed(3)})`);
@@ -3292,6 +3410,43 @@
             ctx.arc(headX, headY, meteor.width * 4, 0, TAU);
             ctx.fill();
           });
+          return box;
+        }
+      };
+    };
+
+    /*
+     * Meteors get a canvas of their own, over the stars: while one flies, only the strip it crosses is
+     * cleared and drawn each frame (at the screen's full rate), instead of the whole sky with every star.
+     * The stars stay on their own canvas, redrawn a couple of dozen times a second for the twinkle.
+     */
+    const createMeteorLayer = (canvas, shower) => {
+      const ctx = canvas.getContext('2d');
+      let last = null; // what the previous frame painted
+      let ratio = 1;
+      return {
+        resize(width, height, pixelRatio) {
+          ratio = pixelRatio;
+          canvas.width = Math.round(width * ratio);
+          canvas.height = Math.round(height * ratio);
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          last = null;
+        },
+        clear() {
+          if (!last) return;
+          ctx.clearRect(last[0], last[1], last[2] - last[0], last[3] - last[1]);
+          last = null;
+        },
+        // returns true while a meteor is (or is about to be) in the sky
+        draw(now, width, spanHeight) {
+          const active = shower.isActive(now);
+          if (!active && !last) return false;
+          this.clear();
+          if (!active) return false;
+          ctx.globalCompositeOperation = 'lighter';
+          last = shower.draw(ctx, now, width, spanHeight);
+          ctx.globalCompositeOperation = 'source-over';
+          return true;
         }
       };
     };
@@ -3304,6 +3459,11 @@
     const maskCtx = maskCanvas.getContext('2d');
     const heroStars = makeStars(380, 1.35);
     const heroShower = createMeteorShower({ minGap: 1400, maxGap: 4200, burstChance: 0.2, xRange: [0.35, 1.05], yRange: [-0.05, 0.32], fireballChance: 0.07 });
+    const heroMeteorCanvas = document.createElement('canvas');
+    heroMeteorCanvas.className = 'hero-sky hero-meteors';
+    heroMeteorCanvas.setAttribute('aria-hidden', 'true');
+    heroSkyCanvas.after(heroMeteorCanvas);
+    const heroMeteors = createMeteorLayer(heroMeteorCanvas, heroShower);
     let heroWidth = 1;
     let heroHeight = 1;
     let heroSpan = 1;
@@ -3361,8 +3521,10 @@
       maskCtx.globalCompositeOperation = 'source-over';
       // Hand the mask to CSS once: the compositor applies it, instead of a full-canvas composite every frame
       const maskUrl = `url(${maskCanvas.toDataURL('image/png')})`;
-      heroSkyCanvas.style.webkitMaskImage = maskUrl;
-      heroSkyCanvas.style.maskImage = maskUrl;
+      [heroSkyCanvas, heroMeteorCanvas].forEach((canvas) => {
+        canvas.style.webkitMaskImage = maskUrl;
+        canvas.style.maskImage = maskUrl;
+      });
     };
 
     // Milky Way: a faint diagonal haze with fine dust, rendered once at half size
@@ -3414,8 +3576,11 @@
 
     const drawHeroSky = (now, force) => {
       const still = skyReduceMotion.matches;
-      const meteorsActive = !still && !skyIsDusk() && heroShower.isActive(now);
-      if (!force && !meteorsActive && now - heroLastDraw < 40) return; // ~25fps while only stars move
+      // meteors: every frame while one flies (only their own strip; nothing at all otherwise)
+      if (!still && !skyIsDusk() && skyIsDark()) heroMeteors.draw(now, heroWidth, heroSpan);
+      else heroMeteors.clear();
+      // stars: ~25fps is plenty for a slow twinkle
+      if (!force && now - heroLastDraw < 40) return;
       heroLastDraw = now;
 
       heroCtx.clearRect(0, 0, heroWidth, heroHeight);
@@ -3424,7 +3589,6 @@
 
       heroCtx.globalCompositeOperation = 'lighter';
       drawStars(heroCtx, heroStars, Math.min(heroStars.length, Math.round((heroWidth * heroSpan) / 3800)), heroWidth, heroSpan, time, still, 1);
-      if (!still && !skyIsDusk()) heroShower.draw(heroCtx, now, heroWidth, heroSpan);
       heroCtx.globalCompositeOperation = 'source-over';
       // The mountain mask and the Milky Way are applied by CSS (see buildSkyMask / buildMilkyWay)
     };
@@ -3440,9 +3604,12 @@
       heroHeight = Math.max(1, Math.round(rect.height));
       heroSpan = Math.min(heroHeight, window.innerHeight) * 0.82; // where the sky is
       const ratio = Math.min(window.devicePixelRatio || 1, heroWidth < 768 ? 1.25 : 1.5);
-      heroSkyCanvas.width = Math.round(heroWidth * ratio);
-      heroSkyCanvas.height = Math.round(heroHeight * ratio);
-      heroCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      // the stars are soft dots: a lighter canvas is enough for them (less to redraw); meteors stay crisp
+      const starRatio = Math.min(ratio, 1.25);
+      heroSkyCanvas.width = Math.round(heroWidth * starRatio);
+      heroSkyCanvas.height = Math.round(heroHeight * starRatio);
+      heroCtx.setTransform(starRatio, 0, 0, starRatio, 0, 0);
+      heroMeteors.resize(heroWidth, heroHeight, ratio);
       buildSkyMask();
       buildMilkyWay();
       drawHeroSky(performance.now(), true);
@@ -3453,6 +3620,8 @@
     let pageCtx = null;
     let pageStars = null;
     let pageShower = null;
+    let pageMeteorCanvas = null;
+    let pageMeteors = null;
     let pageWidth = 1;
     let pageHeight = 1;
     let pageFrame = null;
@@ -3460,15 +3629,15 @@
 
     const drawPageSky = (now, force) => {
       const still = skyReduceMotion.matches;
-      const meteorsActive = !still && !skyIsDusk() && pageShower.isActive(now);
-      if (!force && !meteorsActive && now - pageLastDraw < 50) return; // ~20fps while only stars move
+      if (!still && !skyIsDusk() && skyIsDark()) pageMeteors.draw(now, pageWidth, pageHeight);
+      else pageMeteors.clear();
+      if (!force && now - pageLastDraw < 50) return; // ~20fps for the stars
       pageLastDraw = now;
       pageCtx.clearRect(0, 0, pageWidth, pageHeight);
       if (!skyIsDark()) return;
       const time = still ? 0 : now / 1000;
       pageCtx.globalCompositeOperation = 'lighter';
       drawStars(pageCtx, pageStars, Math.min(pageStars.length, Math.round((pageWidth * pageHeight) / 6500)), pageWidth, pageHeight, time, still, 0.75);
-      if (!still && !skyIsDusk()) pageShower.draw(pageCtx, now, pageWidth, pageHeight);
       pageCtx.globalCompositeOperation = 'source-over';
     };
 
@@ -3485,6 +3654,7 @@
       pageCanvas.width = Math.round(pageWidth * ratio);
       pageCanvas.height = Math.round(pageHeight * ratio);
       pageCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      pageMeteors.resize(pageWidth, pageHeight, ratio);
       drawPageSky(performance.now(), true);
     };
 
@@ -3494,6 +3664,7 @@
       // (also stopped while a lightbox covers the page: GLightbox puts .glightbox-open on the body)
       const canAnimate = dark && !document.hidden && !skyReduceMotion.matches && !document.body.classList.contains('glightbox-open');
       heroSkyCanvas.classList.toggle('is-on', dark);
+      heroMeteorCanvas.classList.toggle('is-on', dark);
 
       if (canAnimate && heroInView) {
         if (!heroFrame) {
@@ -3508,6 +3679,7 @@
 
       if (!pageCanvas) return;
       pageCanvas.classList.toggle('is-on', dark);
+      pageMeteorCanvas.classList.toggle('is-on', dark);
       if (canAnimate && heroCoverage < 0.85) {
         if (!pageFrame) {
           pageShower.reset(performance.now());
@@ -3559,6 +3731,11 @@
       pageCtx = pageCanvas.getContext('2d');
       pageStars = makeStars(320, 1);
       pageShower = createMeteorShower({ minGap: 5000, maxGap: 13000, burstChance: 0.1, xRange: [0.25, 1.05], yRange: [-0.05, 0.45], fireballChance: 0.04 });
+      pageMeteorCanvas = document.createElement('canvas');
+      pageMeteorCanvas.className = 'page-sky page-meteors';
+      pageMeteorCanvas.setAttribute('aria-hidden', 'true');
+      pageCanvas.after(pageMeteorCanvas);
+      pageMeteors = createMeteorLayer(pageMeteorCanvas, pageShower);
       resizePageSky();
       updateSkies();
     });
@@ -3570,8 +3747,7 @@
     if ('requestIdleCallback' in window) window.requestIdleCallback(startNightSky, { timeout: 1500 });
     else setTimeout(startNightSky, 300);
   };
-  if (document.readyState === 'complete') scheduleNightSky();
-  else window.addEventListener('load', scheduleNightSky, { once: true });
+  whenWelcomeDone(scheduleNightSky);
 
   /**
    * Words round a circle (the award seals, the postmark): spaced to fill the ring exactly.
@@ -4012,10 +4188,10 @@
     const cache = new Map();
     const queue = [];
     let busy = false;
-    const idle = (callback) => {
+    const idle = (callback) => whenWelcomeDone(() => {
       if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 1500 });
       else setTimeout(callback, 120);
-    };
+    });
 
     const fitSize = (width, height, limit) => {
       const scale = Math.min(1, limit.edge / Math.max(width, height), Math.sqrt(limit.pixels / (width * height)));

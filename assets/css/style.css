@@ -5982,6 +5982,62 @@ body.dark-mode #hero .hero-aurora::after {
     radial-gradient(ellipse at 88% 34%, rgba(255, 120, 215, 0.38), transparent 40%);
 }
 
+/*
+ * The aurora is drawn from pictures of the gradients above, rendered once (blur, colour boost and soft
+ * edges included: assets/image/sky/, made from these very rules). Drawn live, the browser had to repaint
+ * and re-blur the whole curtain on every frame, which made the night sky (meteors, the zoom on load,
+ * everything moving) stutter. Now each layer only drifts, tilts and fades, which the graphics chip does
+ * on its own: the same look, a fraction of the work. (Its colours never shifted in dark mode anyway:
+ * the gradients fill their box, so moving them showed nothing.)
+ */
+body.dark-mode #hero .hero-aurora {
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  will-change: transform, opacity;
+}
+
+body.dark-mode #hero .hero-aurora::before,
+body.dark-mode #hero .hero-aurora::after {
+  inset: 0;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+  will-change: transform, opacity;
+}
+
+body.dark-mode #hero .hero-aurora::before {
+  background: url("../image/sky/aurora-ribbon-desktop.webp") center / 100% 100% no-repeat;
+  animation-name: auroraRibbonDrift;
+}
+
+body.dark-mode #hero .hero-aurora::after {
+  background: url("../image/sky/aurora-veil-desktop.webp") center / 100% 100% no-repeat;
+  animation-name: auroraVeilDrift;
+}
+
+@media (max-width: 992px) {
+  body.dark-mode #hero .hero-aurora::before {
+    background-image: url("../image/sky/aurora-ribbon-mobile.webp");
+  }
+
+  body.dark-mode #hero .hero-aurora::after {
+    background-image: url("../image/sky/aurora-veil-mobile.webp");
+  }
+}
+
+/* the same sway as before, by moving only (no repaint) */
+@keyframes auroraRibbonDrift {
+  0% { transform: translate3d(0, 0, 0) skewX(-7deg) scaleY(0.98); opacity: 0.74; }
+  50% { transform: translate3d(-26px, 14px, 0) skewX(-2deg) scaleY(1.05); opacity: 0.98; }
+  100% { transform: translate3d(14px, -6px, 0) skewX(-10deg) scaleY(1.01); opacity: 0.8; }
+}
+
+@keyframes auroraVeilDrift {
+  0% { transform: translate3d(18px, -6px, 0) scaleX(0.96) skewY(1deg); }
+  100% { transform: translate3d(-18px, 10px, 0) scaleX(1.05) skewY(-1deg); }
+}
+
 body.dark-mode #hero h1,
 body.dark-mode #hero p,
 body.dark-mode #hero .social-links {
@@ -6598,6 +6654,51 @@ body.dark-mode.mobile-nav-active .mobile-nav-toggle {
 
 body.dark-mode.mobile-nav-active .mobile-nav-toggle::before {
   background: transparent;
+}
+
+/*--------------------------------------------------------------
+# Welcome tour of the themes: the sky first, then the content
+--------------------------------------------------------------*/
+/* While the tour plays, only the sky and the theme switch are shown */
+body.tour-hold #hero > .container,
+body.tour-hold #header,
+body.tour-hold .mobile-nav-toggle {
+  opacity: 0 !important;
+  visibility: hidden;
+  transition: none !important; /* gone at once as the loading screen lifts, not fading out in view */
+}
+
+/* The page below the hero, out of sight during the tour, is skipped by the browser (no styling, layout or
+   painting), so each quick change of sky only touches the hero; it keeps its size, so nothing shifts */
+main#main,
+#footer {
+  contain-intrinsic-size: auto 4000px; /* only used while skipped: the size it last had */
+}
+
+body.tour-skip main#main,
+body.tour-skip #footer {
+  content-visibility: hidden;
+}
+
+/* ... then the hero zooms in as it always has (the same zoom-in it has without a tour: from 60% size,
+   1s, ease-in-out, after 0.1s), and the navigation fades in with it */
+body.tour-reveal #hero > .container {
+  animation: tourZoomIn 1s ease-in-out 0.1s both;
+}
+
+body.tour-reveal #header,
+body.tour-reveal .mobile-nav-toggle {
+  animation: tourRevealFade 0.6s ease 0.3s both;
+}
+
+@keyframes tourZoomIn {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tourRevealFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /*--------------------------------------------------------------
@@ -7765,13 +7866,13 @@ body.theme-ready #hero .hero-sun-body {
   transition: transform 1.3s cubic-bezier(0.45, 0.05, 0.35, 1);
 }
 
-/* Quick mode, only during the welcome tour (body.theme-quick): the same changes, about 2.5x faster */
+/* Quick mode, only during the welcome tour (body.theme-quick): the same changes, about 3.5x faster */
 body.theme-ready.theme-quick #hero .hero-sun {
-  transition: opacity 0.15s ease, visibility 0s;
+  transition: opacity 0.12s ease, visibility 0s;
 }
 
 body.theme-ready.theme-quick.dark-mode:not(.dusk-mode) #hero .hero-sun {
-  transition: opacity 0.18s ease 0.36s, visibility 0s 0.54s;
+  transition: opacity 0.14s ease 0.24s, visibility 0s 0.38s;
 }
 
 body.theme-ready.theme-quick #hero .hero-sun::before,
@@ -7779,16 +7880,17 @@ body.theme-ready.theme-quick #hero .hero-sun::after,
 body.theme-ready.theme-quick #hero .hero-sun-body::before,
 body.theme-ready.theme-quick #hero .hero-sun-body::after,
 body.theme-ready.theme-quick #hero .hero-sun-rays {
-  transition: opacity 0.42s ease;
+  transition: opacity 0.3s ease;
 }
 
+/* an even ease in and out: up and over and down again flows like one arc, with no long stop at the top */
 body.theme-ready.theme-quick #hero .hero-sun-body {
-  transition: transform 0.5s cubic-bezier(0.45, 0.05, 0.35, 1);
+  transition: transform 0.36s cubic-bezier(0.37, 0, 0.63, 1);
 }
 
 body.theme-quick #hero.theme-shift .hero-dusk::before,
 body.theme-quick #hero.theme-shift .hero-dusk::after {
-  animation-duration: 0.45s;
+  animation-duration: 0.32s;
 }
 
 @media (max-width: 992px) {
@@ -7822,6 +7924,85 @@ body.theme-quick #hero.theme-shift .hero-dusk::after {
   #hero .hero-sun {
     --dusk-fx: 0.962;
     --dusk-fy: 0.724;
+  }
+}
+
+/* ---- Time-lapse clouds while the weather changes ----
+   During the welcome tour and a theme switch, soft clouds race across the sky like a fast-forwarded
+   film, behind the ridge (cut to the sky with the same mask as the aurora). main.js runs them
+   (.is-passing): once the weather has settled no new cloud comes in, and the ones in the sky finish
+   their run, speeding up, and leave over the left edge, so the sky is clear the moment it is still.
+   Their colour follows the theme as it changes (drawn in currentColor, which glides):
+   blue-grey by day, rose at dusk, slate at night. */
+#hero .hero-clouds {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size; /* cqw / cqh = the hero's size */
+  color: rgba(196, 210, 228, 0.85); /* by day: a soft blue-grey, so they read against the bright sky */
+  opacity: 0;
+  visibility: hidden;
+  transition: color 0.3s ease; /* nothing fades out: by the time it goes, every cloud has left */
+  -webkit-mask: var(--mountain-sky-mask) top right / cover no-repeat;
+  mask: var(--mountain-sky-mask) top right / cover no-repeat;
+}
+
+body.dusk-mode #hero .hero-clouds {
+  color: rgba(255, 196, 206, 0.62);
+}
+
+body.dark-mode:not(.dusk-mode) #hero .hero-clouds {
+  color: rgba(160, 178, 204, 0.42);
+}
+
+#hero .hero-clouds.is-passing {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s ease, color 0.3s ease;
+}
+
+/* one cloud: several soft, overlapping billows with a flatter, thinner base. The softness is in the
+   gradients themselves (each fades out gradually), not a blur filter, so moving them costs next to
+   nothing, even on a phone. */
+#hero .hero-cloud {
+  position: absolute;
+  left: 100%;
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: 4.2 / 1;
+  background:
+    radial-gradient(ellipse 24% 62% at 24% 60%, currentColor, color-mix(in srgb, currentColor 45%, transparent) 40%, transparent 72%),
+    radial-gradient(ellipse 22% 76% at 41% 46%, currentColor, color-mix(in srgb, currentColor 45%, transparent) 40%, transparent 72%),
+    radial-gradient(ellipse 20% 68% at 57% 52%, currentColor, color-mix(in srgb, currentColor 45%, transparent) 40%, transparent 72%),
+    radial-gradient(ellipse 18% 54% at 73% 62%, currentColor, color-mix(in srgb, currentColor 45%, transparent) 40%, transparent 72%),
+    radial-gradient(ellipse 50% 30% at 50% 72%, color-mix(in srgb, currentColor 70%, transparent), transparent 75%),
+    radial-gradient(ellipse 62% 22% at 46% 80%, color-mix(in srgb, currentColor 50%, transparent), transparent 78%);
+  opacity: var(--o, 1);
+  will-change: transform;
+}
+
+/* the second shape: a long, thin streak, as fast clouds look in a time-lapse */
+#hero .hero-cloud.c2,
+#hero .hero-cloud.c5 {
+  aspect-ratio: 7 / 1;
+  background:
+    radial-gradient(ellipse 42% 48% at 34% 52%, currentColor, color-mix(in srgb, currentColor 40%, transparent) 42%, transparent 74%),
+    radial-gradient(ellipse 38% 42% at 64% 46%, currentColor, color-mix(in srgb, currentColor 40%, transparent) 42%, transparent 74%),
+    radial-gradient(ellipse 72% 26% at 50% 62%, color-mix(in srgb, currentColor 60%, transparent), transparent 78%);
+}
+
+#hero .hero-cloud.c1 { --w: max(320px, 36cqw); --y: 5cqh;  --o: 0.9; }
+#hero .hero-cloud.c2 { --w: max(260px, 30cqw); --y: 21cqh; --o: 0.65; }
+#hero .hero-cloud.c3 { --w: max(400px, 44cqw); --y: 32cqh; --o: 0.6; }
+#hero .hero-cloud.c4 { --w: max(190px, 19cqw); --y: 13cqh; --o: 0.75; }
+#hero .hero-cloud.c5 { --w: max(300px, 34cqw); --y: 44cqh; --o: 0.5; }
+#hero .hero-cloud.c6 { --w: max(220px, 25cqw); --y: 1cqh;  --o: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .hero-clouds {
+    display: none;
   }
 }
 

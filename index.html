@@ -92,6 +92,8 @@
     <span class="hero-dusk" aria-hidden="true"></span>
     <!-- Sun: high in light mode, setting behind the mountain at dusk (the clip layer hides it behind the ridge) -->
     <span class="hero-sun" aria-hidden="true"><span class="hero-sun-clip"><span class="hero-sun-body"><span class="hero-sun-rays"></span></span></span></span>
+    <!-- Time-lapse clouds: race across the sky (behind the ridge) while the theme changes -->
+    <span class="hero-clouds" aria-hidden="true"><span class="hero-cloud c1"></span><span class="hero-cloud c2"></span><span class="hero-cloud c3"></span><span class="hero-cloud c4"></span><span class="hero-cloud c5"></span><span class="hero-cloud c6"></span></span>
     <div class="container" data-aos="zoom-in" data-aos-delay="100">
       <h1>Azmain Kabir</h1>
       <p>
@@ -1930,8 +1932,11 @@
        * open meanwhile, so visitors see that the sky changes. Nothing is saved. Any click, tap, key or
        * scroll ends it at once and restores the saved theme. Skipped for reduced motion and when the
        * page opens away from the top (a #section link or a restored scroll position).
+       * Meanwhile only the sky and the switch are shown (body.tour-hold): the hero's words, buttons and
+       * the navigation wait, so the page isn't drawing them in every theme too, and zoom in once the
+       * sky has settled on the saved theme (body.tour-reveal; main.js starts the typing then).
        */
-      const TOUR_STEP = 480; // ms per theme; during the tour the sky changes in quick mode (body.theme-quick), so each step still lands
+      const TOUR_STEP = 320; // ms per theme; during the tour the sky changes in quick mode (body.theme-quick), so each step still lands
       function runThemeTour() {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         if (document.visibilityState !== "visible") return;
@@ -1944,6 +1949,17 @@
         let timer = null;
         let done = false;
 
+        // The sky is on its last stop (the saved theme): main.js sends the clouds off the sky
+        let landed = false;
+        const land = () => {
+          if (landed) return;
+          landed = true;
+          document.dispatchEvent(new Event("themetour:landing"));
+          // Bring the page below back now, while the sun and clouds glide on by themselves (the graphics
+          // chip moves them), rather than as the hero zooms in, which would make that start late
+          requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove("tour-skip")));
+        };
+
         const finish = (event) => {
           if (done) return;
           // Only scrolling the page counts (not a scroll inside some box)
@@ -1952,18 +1968,28 @@
           clearTimeout(timer);
           events.forEach((name) => window.removeEventListener(name, finish, true));
           if (themeSwitch.dataset.theme !== home) applyTheme(home); // still a tour step: animated, not saved
+          land();
+          // The sky is home: now the content comes in
+          body.classList.remove("tour-hold", "tour-skip");
+          body.classList.add("tour-reveal");
+          document.dispatchEvent(new Event("themetour:end"));
+          setTimeout(() => body.classList.remove("tour-reveal"), 1300); // once the zoom-in has finished
           // Let main.js see the last change as part of the tour, then end it
           setTimeout(() => themeSwitch.classList.remove("is-touring"), 0);
-          setTimeout(() => body.classList.remove("theme-quick"), 600); // after the last quick glide has finished
+          setTimeout(() => body.classList.remove("theme-quick"), 420); // after the last quick glide has finished
           const onSwitch = event && event.target instanceof Node && themeSwitch.contains(event.target);
           if (!onSwitch && !themeSwitch.matches(":hover")) closeSwitch();
         };
 
         // First stop: applied now, in the same moment the loading screen goes, so the page simply appears in it
         applyTheme(steps[0]);
-        body.classList.add("theme-quick");
+        body.classList.add("theme-quick", "tour-hold");
         requestAnimationFrame(() => {
           if (done) return;
+          // The page below the hero can't be seen during the tour: the browser skips it (body.tour-skip, see
+          // style.css), so each change of sky only restyles the hero and the sun's moves never wait on it.
+          // Set after the page's own load work has measured everything, and lifted when the tour ends.
+          body.classList.add("tour-skip");
           events.forEach((name) => window.addEventListener(name, finish, { capture: true, passive: true }));
           themeSwitch.classList.add("is-touring"); // from here on, main.js plays the sky sweep for each step
           openSwitch();
@@ -1978,9 +2004,10 @@
           }
           applyTheme(steps[index]);
           index += 1;
-          timer = setTimeout(next, index >= steps.length ? 380 : TOUR_STEP);
+          if (index >= steps.length) land(); // home: the weather has settled
+          timer = setTimeout(next, index >= steps.length ? 260 : TOUR_STEP);
         };
-        timer = setTimeout(next, TOUR_STEP + 160); // a little longer on the first stop: the page has only just appeared
+        timer = setTimeout(next, TOUR_STEP + 80); // a little longer on the first stop: the page has only just appeared
       }
 
       // On load, together with the loading screen going away (main.js removes it in the same event)
