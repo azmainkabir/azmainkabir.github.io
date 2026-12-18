@@ -1051,11 +1051,31 @@ body.dusk-mode #hero .hero-aurora-clip {
   max-height: min(320px, 46vh);
 }
 
-/* Title bar is the drag handle while floating */
-#hero .hero-tech-panel.is-docked .tech-panel-bar {
+/* Title bar is the drag handle (in the hero and while floating) */
+#hero .hero-tech-panel .tech-panel-bar {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+}
+
+#hero .hero-tech-panel .tech-light {
+  cursor: pointer;
+}
+
+/* Moved inside the hero: sit above the hero text it now overlaps */
+#hero .hero-tech-panel.is-moved {
+  z-index: 30;
+}
+
+#hero .hero-tech-panel.is-dragging,
+#hero .hero-tech-panel.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+#hero .hero-tech-panel.is-dragging {
+  box-shadow: 0 32px 70px rgba(15, 23, 42, 0.34), 0 6px 18px rgba(15, 23, 42, 0.16);
 }
 
 #hero .terminal-dock.is-dragging,

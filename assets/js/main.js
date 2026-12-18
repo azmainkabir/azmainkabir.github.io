@@ -1352,6 +1352,7 @@
       let terminalAnimDone = null; // its completion step, run early if the user interrupts
       let terminalBootTimers = [];
       let terminalDockPos = null; // { right, bottom } once the user has dragged it
+      let terminalHeroOffset = { x: 0, y: 0 }; // where it was dragged to inside the hero (CSS translate)
 
       const animateOk = () => !terminalMotion.matches && typeof terminalWindow.animate === 'function';
 
@@ -1443,7 +1444,7 @@
           button.tabIndex = showPill ? 0 : -1;
           button.setAttribute('aria-hidden', String(!showPill));
         });
-        terminalBar.title = terminalDocked ? 'Drag to move' : '';
+        terminalBar.title = terminalDocked ? 'Drag to move' : 'Drag to move · double-click to put back';
       };
 
       // ---- Floating position: kept inside the viewport, clear of the side nav and the top corner buttons
@@ -1472,6 +1473,77 @@
         const keyboardInset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
         terminalDock.style.right = `${pos.right}px`;
         terminalDock.style.bottom = `${pos.bottom + keyboardInset}px`;
+      };
+
+      // ---- In the hero: the window keeps its place in the layout and is moved with CSS translate
+      // (separate from transform, so the open/close animations still work). It stays inside the hero
+      // (which clips) and clear of the side nav; while dragging it also stays inside the viewport.
+      const applyHeroOffset = () => {
+        const { x, y } = terminalHeroOffset;
+        terminalWindow.style.translate = !terminalDocked && (x || y) ? `${x}px ${y}px` : '';
+        terminalWindow.classList.toggle('is-moved', !terminalDocked && Boolean(x || y));
+      };
+
+      const heroOffsetBounds = (rect, withViewport) => {
+        const hero = terminalHero.getBoundingClientRect();
+        const pad = 8;
+        const sideNav = terminalHeader && window.innerWidth >= 993 ? Math.max(terminalHeader.getBoundingClientRect().right, 0) : 0;
+        const viewportWidth = document.documentElement.clientWidth;
+        let left = Math.max(hero.left, sideNav) + pad;
+        let right = Math.min(hero.right, viewportWidth) - pad;
+        let top = hero.top + pad;
+        let bottom = hero.bottom - pad;
+        if (withViewport) {
+          const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+          top = Math.max(top, 70); // dark-mode toggle and mobile menu button live up there
+          bottom = Math.min(bottom, viewportHeight - pad);
+          // Already partly off screen (e.g. below the fold on a phone)? Don't snap it; just don't let it go further
+          left = Math.min(left, rect.left);
+          right = Math.max(right, rect.right);
+          top = Math.min(top, rect.top);
+          bottom = Math.max(bottom, rect.bottom);
+        }
+        return { left, right, top, bottom };
+      };
+
+      // Clamp an offset (relative to the window's home spot) so the window stays in bounds
+      const clampHeroOffset = (offset, withViewport) => {
+        const rect = terminalWindow.getBoundingClientRect();
+        const home = {
+          left: rect.left - terminalHeroOffset.x,
+          top: rect.top - terminalHeroOffset.y
+        };
+        const cur = {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom
+        };
+        const b = heroOffsetBounds(cur, withViewport);
+        const fit = (value, min, max) => (max < min ? min : Math.max(min, Math.min(value, max)));
+        return {
+          x: Math.round(fit(offset.x, b.left - home.left, b.right - rect.width - home.left)),
+          y: Math.round(fit(offset.y, b.top - home.top, b.bottom - rect.height - home.top))
+        };
+      };
+
+      const keepHeroOffsetInBounds = () => {
+        if (terminalDocked || terminalWindow.hidden || !(terminalHeroOffset.x || terminalHeroOffset.y)) return;
+        terminalHeroOffset = clampHeroOffset(terminalHeroOffset, false);
+        applyHeroOffset();
+      };
+
+      const resetHeroOffset = (animate) => {
+        if (!(terminalHeroOffset.x || terminalHeroOffset.y)) return;
+        const from = terminalWindow.style.translate;
+        terminalHeroOffset = { x: 0, y: 0 };
+        applyHeroOffset();
+        if (animate && animateOk() && from && typeof terminalWindow.animate === 'function') {
+          terminalWindow.animate([{ translate: from }, { translate: '0px 0px' }], {
+            duration: 320,
+            easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)'
+          });
+        }
       };
 
       // Keep the inline window on screen if it opened below the fold (phones/tablets, where it sits in the flow)
@@ -1507,6 +1579,7 @@
           }
           terminalDock.appendChild(terminalWindow);
           terminalWindow.classList.add('is-docked');
+          applyHeroOffset();
 
           // Phones: tuck straight into the pill so the floating window never covers the page by surprise
           if (terminalState === 'open' && terminalPhone.matches) {
@@ -1530,6 +1603,8 @@
           terminalWindow.classList.remove('is-docked');
           terminalDock.style.right = '';
           terminalDock.style.bottom = '';
+          applyHeroOffset();
+          keepHeroOffsetInBounds();
 
           if (terminalState === 'open' && animateOk()) {
             terminalWindow.animate([
@@ -1568,6 +1643,7 @@
       window.addEventListener('resize', () => {
         queueTerminalDocking();
         placeDock();
+        keepHeroOffsetInBounds();
       });
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', placeDock);
@@ -1659,7 +1735,10 @@
 
         const finish = () => {
           terminalWindow.hidden = true;
-          if (nextState === 'closed') resetTerminalSession();
+          if (nextState === 'closed') {
+            resetTerminalSession();
+            resetHeroOffset(false); // a fresh session opens in its usual spot
+          }
           bounce(anchor);
           if (hadFocus) {
             const focusTarget = terminalPillWrap.classList.contains('is-visible') ? terminalPill : terminalLaunch;
@@ -1688,6 +1767,7 @@
         terminalInDock = false;
         terminalDockPos = null;
         resetTerminalSession();
+        resetHeroOffset(false);
         setTerminalDocked(false);
         syncTerminalChrome();
         if (pillHadFocus) terminalLaunch.focus({ preventScroll: true });
@@ -1713,6 +1793,7 @@
         // Taller window may now poke past an edge: re-clamp after the height transition
         setTimeout(() => {
           placeDock();
+          keepHeroOffsetInBounds();
           if (isExpanded) keepTerminalInView();
         }, 460);
       });
@@ -1724,14 +1805,15 @@
         }
       });
 
-      // ---- Dragging (mouse, pen and touch via pointer events); only while floating
+      // ---- Dragging (mouse, pen and touch via pointer events): floating, or inside the hero
       const startTerminalDrag = (event) => {
-        if (!terminalDocked || terminalAnim || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        if (terminalAnim || terminalWindow.hidden || (event.pointerType === 'mouse' && event.button !== 0)) return;
         if (event.target.closest('.tech-light')) return; // the traffic lights stay clickable
         const handle = event.currentTarget;
         const startX = event.clientX;
         const startY = event.clientY;
-        const start = clampDockPos(terminalDockPos || defaultDockPos());
+        const docked = terminalDocked;
+        const start = docked ? clampDockPos(terminalDockPos || defaultDockPos()) : { ...terminalHeroOffset };
         let moved = false;
 
         const onMove = (moveEvent) => {
@@ -1740,10 +1822,15 @@
           if (!moved) {
             if (Math.hypot(dx, dy) < 5) return; // small wobble = still a click/tap
             moved = true;
-            terminalDock.classList.add('is-dragging');
+            (docked ? terminalDock : terminalWindow).classList.add('is-dragging');
           }
-          terminalDockPos = clampDockPos({ right: start.right - dx, bottom: start.bottom - dy });
-          placeDock();
+          if (docked) {
+            terminalDockPos = clampDockPos({ right: start.right - dx, bottom: start.bottom - dy });
+            placeDock();
+          } else {
+            terminalHeroOffset = clampHeroOffset({ x: start.x + dx, y: start.y + dy }, true);
+            applyHeroOffset();
+          }
         };
 
         const onEnd = () => {
@@ -1751,6 +1838,7 @@
           handle.removeEventListener('pointerup', onEnd);
           handle.removeEventListener('pointercancel', onEnd);
           terminalDock.classList.remove('is-dragging');
+          terminalWindow.classList.remove('is-dragging');
         };
 
         if (handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
@@ -1758,6 +1846,12 @@
         handle.addEventListener('pointerup', onEnd);
         handle.addEventListener('pointercancel', onEnd);
       };
+
+      // Double-click the title bar in the hero: glide back to its usual spot
+      terminalBar.addEventListener('dblclick', (event) => {
+        if (terminalDocked || event.target.closest('.tech-light')) return;
+        resetHeroOffset(true);
+      });
 
       terminalBar.addEventListener('pointerdown', startTerminalDrag);
 
