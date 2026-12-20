@@ -7693,13 +7693,32 @@ body:not(.is-loaded) #hero .hero-rays {
   }
 }
 
-/* Hero scrolled out of view: freeze its CSS animations (resumes where it left off) */
+/* Hero scrolled out of view: freeze its CSS animations (resumes where it left off).
+   !important: the per-theme rules set these with the animation shorthand (which resets the play state)
+   and more specific selectors, so without it the full-screen layers kept animating behind the page */
 #hero.is-offscreen .hero-rays,
+#hero.is-offscreen .hero-sun-rays,
 #hero.is-offscreen .hero-aurora,
 #hero.is-offscreen .hero-aurora::before,
 #hero.is-offscreen .hero-aurora::after,
 #hero.is-offscreen .hero-signal {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
+}
+
+/* Theme switch (html.theme-instant, set for two frames by the theme script): the page changes colour at
+   once; only the sky in the hero (while it can be seen) and the switch itself animate. Otherwise a switch
+   starts hundreds of colour, shadow and blur transitions all over the page at once, and phones (iOS Safari
+   especially) can run out of memory and reload the page. */
+html.theme-instant,
+html.theme-instant body,
+html.theme-instant body *:not(#hero, #hero *, #theme-switch, #theme-switch *),
+html.theme-instant body *:not(#hero, #hero *, #theme-switch, #theme-switch *)::before,
+html.theme-instant body *:not(#hero, #hero *, #theme-switch, #theme-switch *)::after,
+html.theme-instant #hero.is-offscreen,
+html.theme-instant #hero.is-offscreen *,
+html.theme-instant #hero.is-offscreen *::before,
+html.theme-instant #hero.is-offscreen *::after {
+  transition: none !important;
 }
 
 /*--------------------------------------------------------------

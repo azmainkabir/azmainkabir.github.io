@@ -1847,8 +1847,18 @@
         });
       }
 
+      // A switch made while reading the page: the page itself changes colour at once (html.theme-instant, see
+      // style.css) and only the sky and the switch animate. Hundreds of colour, shadow and blur transitions
+      // starting together all over the page can run a phone out of memory (iOS Safari then reloads the page).
+      let instantFrame = null;
       function chooseTheme(theme) {
         if (theme === themeSwitch.dataset.theme) return;
+        root.classList.add("theme-instant");
+        cancelAnimationFrame(instantFrame);
+        // kept until the new theme has been drawn once, so no transition starts; removing it changes no values
+        instantFrame = requestAnimationFrame(() => {
+          instantFrame = requestAnimationFrame(() => root.classList.remove("theme-instant"));
+        });
         applyTheme(theme);
         localStorage.setItem("theme", theme);
         localStorage.setItem("dark-mode", theme === "light" ? "disabled" : "enabled"); // older key, kept in sync
