@@ -3010,10 +3010,29 @@
         .sort((a, b) => (b.year - a.year) || (a.index - b.index))
         .map((entry) => entry.item);
 
+      const portfolioVisibleSet = () => new Set(portfolioOrder
+        .filter((item) => matchesPortfolioFilter(item, activePortfolioFilter))
+        .slice(0, portfolioShown));
+
+      // Switching filters: Isotope animates only the cards that come and go, so when the new tab starts with
+      // the same cards (All and SWE, say) nothing moved and it felt like the tab hadn't worked. The cards that
+      // stay are dealt again, one after another, so every switch visibly refreshes the grid.
+      const redealPortfolioCards = (cards) => {
+        if (portfolioReduceMotion.matches) return;
+        cards.forEach((item, index) => {
+          const wrap = item.querySelector('.portfolio-wrap');
+          if (!wrap || typeof wrap.animate !== 'function') return;
+          wrap.getAnimations().forEach((anim) => { if (anim.id === 'redeal') anim.cancel(); });
+          const anim = wrap.animate([
+            { opacity: 0, transform: 'translateY(16px) scale(0.96)' },
+            { opacity: 1, transform: 'none' }
+          ], { duration: 420, delay: Math.min(index, 8) * 70, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
+          anim.id = 'redeal';
+        });
+      }
+
       const arrangePortfolio = () => {
-        const visible = new Set(portfolioOrder
-          .filter((item) => matchesPortfolioFilter(item, activePortfolioFilter))
-          .slice(0, portfolioShown));
+        const visible = portfolioVisibleSet();
         portfolioIsotope.arrange({
           filter: function(itemElem) {
             return visible.has(itemElem || this);
@@ -3092,9 +3111,14 @@
         });
         this.classList.add('filter-active');
 
-        activePortfolioFilter = this.getAttribute('data-filter');
+        const nextFilter = this.getAttribute('data-filter');
+        if (nextFilter === activePortfolioFilter && portfolioShown === portfolioPreviewLimit) return;
+        const before = portfolioVisibleSet();
+        activePortfolioFilter = nextFilter;
         portfolioShown = portfolioPreviewLimit;
         arrangePortfolio();
+        // the cards still shown, in their order on the grid
+        redealPortfolioCards(portfolioOrder.filter((item) => before.has(item) && portfolioVisibleSet().has(item)));
       }, true);
 
       if (portfolioMoreButton) {
